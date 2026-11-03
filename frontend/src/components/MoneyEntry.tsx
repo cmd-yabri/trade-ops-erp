@@ -1,11 +1,15 @@
 import { useState } from "react";
+import { Banknote, Smartphone } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn, round2 } from "@/lib/utils";
-import { Currency, MoneyInput } from "@/types/modules";
+import { useFeatures } from "@/contexts/FeaturesContext";
+import { Currency, MoneyInput, PayMethod } from "@/types/modules";
 
 export interface MoneyState {
   currency: Currency;
+  /** cash box or ShamCash wallet */
+  method: PayMethod;
   /** typed in `currency` */
   amount: string;
   /** SYP per 1 USD (only used for SYP) */
@@ -29,7 +33,7 @@ const rememberRate = (rate: string) => {
   }
 };
 
-export const emptyMoney = (): MoneyState => ({ currency: "USD", amount: "", rate: lastRate() });
+export const emptyMoney = (): MoneyState => ({ currency: "USD", method: "CASH", amount: "", rate: lastRate() });
 
 /** USD value of what was typed (0 when incomplete). */
 export const usdValue = (m: MoneyState): number => {
@@ -44,9 +48,9 @@ export const usdValue = (m: MoneyState): number => {
 export const toMoneyPayload = (m: MoneyState): MoneyInput => {
   if (m.currency === "SYP") {
     rememberRate(m.rate);
-    return { currency: "SYP", paid_amount: m.amount, exchange_rate: m.rate };
+    return { currency: "SYP", method: m.method, paid_amount: m.amount, exchange_rate: m.rate };
   }
-  return { currency: "USD", amount: round2(parseFloat(m.amount)).toFixed(2) };
+  return { currency: "USD", method: m.method, amount: round2(parseFloat(m.amount)).toFixed(2) };
 };
 
 interface MoneyEntryProps {
@@ -62,21 +66,44 @@ interface MoneyEntryProps {
 export function MoneyEntry({ value, onChange, enabled, label = "المبلغ", className }: MoneyEntryProps) {
   const [touchedRate, setTouchedRate] = useState(false);
   const usd = usdValue(value);
+  const { features } = useFeatures();
+  const showMethod = enabled && features.shamcash;
 
   return (
     <div className={cn("space-y-2", className)}>
-      <div className="flex items-center justify-between">
+      {showMethod && (
+        <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">طريقة الدفع</Label>
+          <div className="grid grid-cols-2 rounded-lg border border-border overflow-hidden text-sm" role="group" aria-label="طريقة الدفع">
+            {(["CASH", "SHAMCASH"] as PayMethod[]).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => onChange({ ...value, method: m })}
+                className={cn(
+                  "flex items-center justify-center gap-2 py-2 font-medium transition-colors",
+                  value.method === m ? (m === "CASH" ? "bg-emerald-600 text-white" : "bg-violet-600 text-white") : "bg-background text-muted-foreground hover:bg-muted",
+                )}
+              >
+                {m === "CASH" ? <Banknote className="w-4 h-4" /> : <Smartphone className="w-4 h-4" />}
+                {m === "CASH" ? "نقداً" : "شام كاش"}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
         <Label>{label}</Label>
         {enabled && (
-          <div className="inline-flex rounded-md border border-border overflow-hidden text-xs">
+          <div className="grid grid-cols-2 w-full rounded-lg border border-border overflow-hidden text-sm" role="group" aria-label="العملة">
             {(["USD", "SYP"] as Currency[]).map((c) => (
               <button
                 key={c}
                 type="button"
                 onClick={() => onChange({ ...value, currency: c })}
                 className={cn(
-                  "px-3 py-1",
-                  value.currency === c ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground",
+                  "py-2 font-medium transition-colors",
+                  value.currency === c ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:bg-muted",
                 )}
               >
                 {c === "USD" ? "دولار $" : "ليرة ل.س"}

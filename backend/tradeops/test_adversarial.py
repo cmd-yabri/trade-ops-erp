@@ -182,7 +182,7 @@ class Probe(Base):
         paid = sum(SalesOrder.objects.get(pk=i).total_paid for i in ids)
         usd = (Decimal("100000") / Decimal("7777")).quantize(Decimal("0.01"))
         self.assertEqual(paid, usd)  # nothing lost or invented while splitting
-        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data}
+        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data if r["method"] == "CASH"}
         self.assertEqual(boxes["SYP"], D("100000"))  # the cash shows up exactly once
         self.finish()
 
@@ -271,7 +271,7 @@ class Probe(Base):
         self.assertEqual(self.client.post(f"/api/orders/sales/{oid}/payments/", {"amount": "50"}, format="json").status_code, 201)
         # flip back on: boxes remember everything
         self.client.put("/api/system/features/", {"money_boxes": True}, format="json")
-        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data}
+        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data if r["method"] == "CASH"}
         self.assertEqual(boxes["SYP"], D("1500000"))
         self.assertEqual(boxes["USD"], D("50"))
         self.finish()
@@ -310,7 +310,7 @@ class Probe(Base):
         self.client.post("/api/invoice/expenses/", {"type": "EXPENSE", "category": "RENT", "description": "r", "amount": "20"}, format="json")
         self.client.post("/api/cashbox/exchanges/", {"from_currency": "SYP", "from_amount": "500000", "rate": "10000"}, format="json")  # +50 USD
         self.client.post("/api/cashbox/exchanges/", {"from_currency": "USD", "from_amount": "10", "rate": "10000"}, format="json")    # -10 USD, +100000 SYP
-        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data}
+        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data if r["method"] == "CASH"}
         self.assertEqual(boxes["USD"], D("500") + 40 - 20 + 50 - 10 + (D("0")))  # = 560
         self.assertEqual(boxes["SYP"], D("2000000") + 300000 - 500000 + 100000)
         order = SalesOrder.objects.get(pk=o)

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { moduleService } from "@/services/moduleService";
-import { Currency } from "@/types/modules";
+import { Currency, PayMethod } from "@/types/modules";
 
 /** A mutation that refetches the listed query groups once it succeeds. */
 function useAction<TArgs, TResult>(fn: (args: TArgs) => Promise<TResult>, invalidate: string[]) {
@@ -43,10 +43,10 @@ export const useTransferStock = () =>
 // ----- money boxes
 export const useBoxes = (enabled = true) =>
   useQuery({ queryKey: ["boxes"], queryFn: () => moduleService.getBoxes(), enabled });
-export const useBoxStatement = (currency: Currency, enabled = true) =>
+export const useBoxStatement = (currency: Currency, method: PayMethod, enabled = true) =>
   useQuery({
-    queryKey: ["boxes", "statement", currency],
-    queryFn: () => moduleService.getStatement(currency),
+    queryKey: ["boxes", "statement", method, currency],
+    queryFn: () => moduleService.getStatement(currency, method),
     enabled,
   });
 export const useExchanges = (enabled = true) =>
@@ -58,6 +58,7 @@ export const useEditBoxMovement = () =>
     "purchaseOrders", "expenses", "opening", "products",
   ]);
 export const useExchange = () => useAction(moduleService.exchange, ["boxes"]);
+export const useWalletTransfer = () => useAction(moduleService.walletTransfer, ["boxes", "journal", "financialSummary"]);
 
 // ----- wholesale accounts
 export const useAccounts = (enabled = true) =>

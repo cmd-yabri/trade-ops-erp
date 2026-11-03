@@ -52,6 +52,8 @@ class AccountPayment(models.Model):
     direction = models.CharField(max_length=3, choices=[(IN, "Received"), (OUT, "Paid")])
     amount = models.DecimalField(max_digits=16, decimal_places=2, validators=[MinValueValidator(CENT)])
     currency = models.CharField(max_length=3, default="USD")
+    # How the money moved: CASH (the cash box) or SHAMCASH (the ShamCash wallet), same currency rules.
+    method = models.CharField(max_length=10, default="CASH")
     paid_amount = models.DecimalField(max_digits=16, decimal_places=2, null=True, blank=True)
     exchange_rate = models.DecimalField(max_digits=14, decimal_places=4, null=True, blank=True)
     # When it was entered: orders same-day lines in statements (older rows have none).

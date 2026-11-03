@@ -309,10 +309,11 @@ export default function Inventory() {
         paid.currency === "SYP"
           ? {
               currency: "SYP",
+              method: paid.method ?? "CASH",
               amount: String(Math.round(proposedCashboxUsd * rate * 100) / 100),
               rate: String(rate),
             }
-          : { currency: "USD", amount: proposedCashboxUsd.toFixed(2), rate: emptyMoney().rate },
+          : { currency: "USD", method: paid.method ?? "CASH", amount: proposedCashboxUsd.toFixed(2), rate: emptyMoney().rate },
       );
       setCashboxPromptOpen(true);
       return;

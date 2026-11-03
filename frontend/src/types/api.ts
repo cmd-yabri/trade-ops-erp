@@ -89,12 +89,14 @@ export interface POPayment {
   id: number;
   amount: string;
   payment_date: string;
+  method?: "CASH" | "SHAMCASH";
 }
 
 export interface POPaymentCreate {
   amount?: string;
   payment_date?: string;
   currency?: "USD" | "SYP";
+  method?: "CASH" | "SHAMCASH";
   paid_amount?: string;
   exchange_rate?: string;
 }
@@ -200,7 +202,7 @@ export interface SalesOrder {
   finalized_at?: string | null;
   items: OrderItem[];
   freelance_jobs: FreelanceJob[];
-  payments?: { id: number; amount: string; date: string }[];
+  payments?: { id: number; amount: string; date: string; method?: "CASH" | "SHAMCASH" }[];
   product_total: string;
   service_total: string;
   subtotal: string;
@@ -273,6 +275,8 @@ export interface FinancialSummary {
 export interface CashFlow {
   in: number;
   out: number;
+  /** the same money split by how it moved (cash box / ShamCash wallet) */
+  methods?: Record<"CASH" | "SHAMCASH", { in: number; out: number }>;
   in_parts: Partial<Record<"customers" | "other_income" | "other", number>>;
   out_parts: Partial<Record<"suppliers" | "goods" | "expenses" | "other", number>>;
 }
@@ -290,6 +294,7 @@ export interface Expense {
   car?: number | null;
   car_name?: string;
   currency?: "USD" | "SYP";
+  method?: "CASH" | "SHAMCASH";
   paid_amount?: string | null;
   exchange_rate?: string | null;
   type?: "INCOME" | "EXPENSE";
@@ -305,6 +310,7 @@ export interface JournalRow {
   description: string;
   amount: string;
   currency: "USD" | "SYP";
+  method?: "CASH" | "SHAMCASH";
   ref: string;
   category?: string;
 }
@@ -320,6 +326,7 @@ export interface ExpenseCreate {
   branch?: number | null;
   car?: number | null;
   currency?: "USD" | "SYP";
+  method?: "CASH" | "SHAMCASH";
   paid_amount?: string;
   exchange_rate?: string;
 }

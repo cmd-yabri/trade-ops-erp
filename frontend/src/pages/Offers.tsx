@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SimpleSelect } from "@/components/SimpleSelect";
+import { ProductPicker } from "@/components/ProductPicker";
 import { QuantityInput } from "@/components/QuantityInput";
 import { TablePagination } from "@/components/TablePagination";
 import { WhatsappButton } from "@/components/WhatsappButton";
@@ -564,13 +565,13 @@ export default function Offers() {
                     <div key={index} className="flex items-end gap-3 p-3 bg-muted rounded-lg">
                       <div className="flex-1 space-y-1">
                         <Label className="text-xs">المنتج</Label>
-                        <SimpleSelect
-                          value={item.product ? String(item.product) : ""}
-                          onChange={(v) => pickProduct(index, parseInt(v))}
-                          placeholder="اختر من المخزون"
+                        <ProductPicker
+                          value={item.product}
+                          onChange={(id) => pickProduct(index, id)}
                           options={products.map((x) => ({
-                            value: String(x.id),
-                            label: `${x.name} (${formatQty(stockOf(x))} ${x.unit || ""} متوفر)`,
+                            id: x.id,
+                            name: x.name,
+                            hint: `${formatQty(stockOf(x))} ${x.unit || ""} متوفر`,
                           }))}
                         />
                       </div>

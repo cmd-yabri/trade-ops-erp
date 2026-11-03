@@ -139,3 +139,47 @@ export function NuqtaBanner() {
     </section>
   );
 }
+
+/** Shown on the license / lock screen: who to contact to get an activation key. */
+export function NuqtaContactCard() {
+  return (
+    <section className="relative overflow-hidden rounded-xl text-white" style={{ backgroundColor: BRAND.ink }} aria-label="Nuqta Web Studio">
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.07]"
+        style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "18px 18px" }}
+        aria-hidden="true"
+      />
+      <div className="relative p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <p className="text-[10px] uppercase tracking-[0.24em] text-white/45" dir="ltr">Activation &amp; support</p>
+            <div className="flex items-center gap-3">
+              <NuqtaWordmark onDark className="text-[34px]" />
+              <span className="text-white/35" aria-hidden="true">/</span>
+              <NuqtaWordmark lang="ar" onDark className="text-[28px]" />
+            </div>
+            <p className="text-xs text-white/55" dir="ltr">{BRAND.kindEn} · {BRAND.kindAr}</p>
+          </div>
+        </div>
+        <p className="text-sm text-white/75">للحصول على مفتاح التفعيل تواصل مع {BRAND.nameAr} ستوديو ويب وأرسل «رمز الجهاز».</p>
+        <div className="flex flex-wrap gap-2">
+          {BRAND.phones.map((p) => (
+            <button
+              key={p.wa}
+              type="button"
+              onClick={() => openExternal(brandWhatsappLink(p.wa))}
+              className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110"
+              style={{ backgroundColor: BRAND.red }}
+            >
+              <span dir="ltr">{p.display}</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </button>
+          ))}
+        </div>
+        <p className="flex items-center gap-1.5 text-xs text-white/55" dir="ltr">
+          <Mail className="w-3.5 h-3.5" /> {BRAND.emails.join("  ·  ")}
+        </p>
+      </div>
+    </section>
+  );
+}

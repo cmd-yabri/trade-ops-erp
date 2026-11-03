@@ -43,7 +43,7 @@ class Phase3Tests(Base):
         return D(self.client.get(f"/api/accounts/{account}/").data["balance"])
 
     def usd_box(self):
-        return {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data}["USD"]
+        return {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data if r["method"] == "CASH"}["USD"]
 
     def qty(self, product):
         return StockLevel.objects.get(product_id=product, branch=self.main).quantity

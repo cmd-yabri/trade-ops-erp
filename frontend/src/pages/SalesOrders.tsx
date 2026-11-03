@@ -55,6 +55,7 @@ import { QuantityInput } from "@/components/QuantityInput";
 import { formatDate, formatMoney, formatQty, todayLocal } from "@/lib/utils";
 import { PaymentBadge } from "@/components/PaymentBadge";
 import { SimpleSelect } from "@/components/SimpleSelect";
+import { ProductPicker } from "@/components/ProductPicker";
 import { WhatsappButton } from "@/components/WhatsappButton";
 import { PaymentsAction, RemovePaymentsDialog } from "@/components/RemovePaymentsDialog";
 import { useFeatures } from "@/contexts/FeaturesContext";
@@ -846,21 +847,15 @@ export default function SalesOrders() {
                     <div className="flex items-end gap-3">
                       <div className="flex-1 space-y-1">
                         <Label className="text-xs">المنتج</Label>
-                        <Select
-                          value={item.product ? String(item.product) : ""}
-                          onValueChange={(v) => updateItem(index, parseInt(v))}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="اختر من المخزون" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {inventory.map((inv) => (
-                              <SelectItem key={inv.id} value={String(inv.id)}>
-                                {inv.name} ({formatQty(stockOf(inv, item.source))} {inv.unit || ""} متوفر)
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <ProductPicker
+                          value={item.product}
+                          onChange={(id) => updateItem(index, id)}
+                          options={inventory.map((inv) => ({
+                            id: inv.id,
+                            name: inv.name,
+                            hint: `${formatQty(stockOf(inv, item.source))} ${inv.unit || ""} متوفر`,
+                          }))}
+                        />
                       </div>
                       {sourceOptions.length > 2 && (
                         <div className="w-36 space-y-1">

@@ -315,7 +315,7 @@ class PartnerTests(Base):
         self.assertEqual(D(rows["B"]["balance"]), D("120"))
         self.assertEqual(D(rows["C"]["balance"]), D("70"))  # 80 share - 10 USD (150,000 SYP)
         # The withdrawal paid in SYP left the SYP box
-        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data}
+        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data if r["method"] == "CASH"}
         self.assertEqual(boxes["SYP"], D("-150000"))
         self.assertEqual(boxes["USD"], D("-100"))
         # nothing new to close the same day; undoing the close restores the period
@@ -482,7 +482,7 @@ class SypDecimalTests(Base):
         self.assertEqual(post("/api/partners/withdrawals/", {"partner": pid, "currency": "SYP", "paid_amount": "100.10", "exchange_rate": "15000"}).status_code, 201)
         swap = post("/api/cashbox/exchanges/", {"from_currency": "SYP", "from_amount": "29801.01", "rate": "14900.5"})
         self.assertEqual(swap.status_code, 201, swap.content)
-        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data}
+        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data if r["method"] == "CASH"}
         # 1,000,000.55 + 745,000.25 - 100.10 - 29,801.01 = 1,715,099.69
         self.assertEqual(boxes["SYP"], D("1715099.69"))
         stmt = self.client.get("/api/cashbox/statement/?currency=SYP").data

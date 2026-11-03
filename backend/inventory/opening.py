@@ -42,7 +42,7 @@ def link_to_supplier(opening: OpeningStock, *, account=None, supplier: str = "",
     if paid is not None:
         # what was paid from the box becomes a payment to that supplier (the same cash, counted once)
         POPayment.objects.create(purchase_order=po, amount=paid.amount, payment_date=paid.date,
-                                 currency=paid.currency, paid_amount=paid.paid_amount,
+                                 currency=paid.currency, method=paid.method, paid_amount=paid.paid_amount,
                                  exchange_rate=paid.exchange_rate, opening_stock=opening)
         paid.delete()
     apply_credit(account)
@@ -74,13 +74,13 @@ def _payment(opening: OpeningStock):
     return Expense.objects.filter(opening_stock=opening).first()
 
 
-def _record_payment(opening, amount, *, currency, paid_amount, exchange_rate, when):
+def _record_payment(opening, amount, *, currency, paid_amount, exchange_rate, when, method="CASH"):
     from invoice.models import Expense  # noqa: PLC0415
 
     return Expense.objects.create(
         type="EXPENSE", category=Expense.STOCK_CATEGORY, amount=amount,
         description=f"شراء بضاعة: {opening.product.name} × {opening.quantity.normalize():f} (رصيد افتتاحي)",
-        currency=currency, paid_amount=paid_amount if currency != "USD" else amount,
+        currency=currency, method=method, paid_amount=paid_amount if currency != "USD" else amount,
         exchange_rate=exchange_rate if currency != "USD" else None,
         date=when or date.today(), branch_id=opening.branch_id, opening_stock=opening,
     )
@@ -88,7 +88,7 @@ def _record_payment(opening, amount, *, currency, paid_amount, exchange_rate, wh
 
 @transaction.atomic
 def pay_from_box(opening: OpeningStock, amount, *, currency: str = "USD", paid_amount=None, exchange_rate=None,
-                 when: date | None = None):
+                 when: date | None = None, method: str = "CASH"):
     """Record that the opening stock was paid from a cash box: a STOCK expense (cash out, not a
     profit deduction: the goods reach profit as cost of goods when sold)."""
     from partners.services import assert_period_open  # noqa: PLC0415
@@ -100,7 +100,7 @@ def pay_from_box(opening: OpeningStock, amount, *, currency: str = "USD", paid_a
         raise BusinessRuleError("تم تسجيل دفع هذا الرصيد مسبقاً.")
     assert_period_open(when or date.today(), "دفع الرصيد الافتتاحي")
     return _record_payment(opening, amount, currency=currency, paid_amount=paid_amount,
-                           exchange_rate=exchange_rate, when=when)
+                           exchange_rate=exchange_rate, when=when, method=method)
 
 
 @transaction.atomic
@@ -126,7 +126,7 @@ def cancel_payment(opening: OpeningStock) -> None:
 
 @transaction.atomic
 def correct_payment(opening: OpeningStock, *, amount, currency: str, paid_amount=None, exchange_rate=None,
-                    when: date | None = None):
+                    when: date | None = None, method: str | None = None):
     """Correct an explicitly identified opening-stock payment without changing stock."""
     from partners.services import assert_period_open  # noqa: PLC0415
     from purchase_order.models import POPayment  # noqa: PLC0415
@@ -148,14 +148,16 @@ def correct_payment(opening: OpeningStock, *, amount, currency: str, paid_amount
 
     payment.amount = amount
     payment.currency = currency
+    if method:
+        payment.method = method
     payment.paid_amount = paid_amount if currency != "USD" else amount
     payment.exchange_rate = exchange_rate if currency != "USD" else None
     if expense:
         payment.date = payment_date
-        payment.save(update_fields=["amount", "currency", "paid_amount", "exchange_rate", "date"])
+        payment.save(update_fields=["amount", "currency", "method", "paid_amount", "exchange_rate", "date"])
     else:
         payment.payment_date = payment_date
-        payment.save(update_fields=["amount", "currency", "paid_amount", "exchange_rate", "payment_date"])
+        payment.save(update_fields=["amount", "currency", "method", "paid_amount", "exchange_rate", "payment_date"])
         if payment.purchase_order.account_id:
             from accounts.services import apply_credit  # noqa: PLC0415
 

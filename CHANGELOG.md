@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 (2026-11-03)
+
+- ShamCash: every payment, expense, income, partner withdrawal, refund, account lump sum and opening-stock payment can now be "cash" or "ShamCash" (a switch row "طريقة الدفع" above the amount, shown while the money boxes module is on). ShamCash has its own USD and SYP balances next to the cash boxes, with its own statement, deposits, withdrawals and USD/SYP exchange. Everything already recorded stays cash.
+- Cash boxes: "cash <-> ShamCash" transfer (same currency, not income or expense, editable from the statement). Financials shows a ShamCash badge and how much of the period's income and expenses went through ShamCash; the negative-balance warning names the ShamCash wallet.
+- Cash boxes page redesigned: four compact balance cards (cash in green, ShamCash in a second colour), tabs to switch the statement, statement in pages instead of 100 rows.
+- Product search: the product field in sales orders, purchase orders and price offers is now a searchable list (type part of the name, Arabic letter variants match, Enter selects) instead of a long drop-down.
+- The license / lock screen now shows the Nuqta Web Studio logo and name with WhatsApp numbers and email to contact for an activation key.
+- Test fix: the monthly-window finance test no longer depends on the day of the month.
+
 ## 1.0.0
 
 First release of TradeOps, a general-purpose (not solar-specific) edition of the SolarOps codebase at SolarOps 1.0.6: blue identity, new ring-and-dot logo, new installer id, new license and recovery keys.

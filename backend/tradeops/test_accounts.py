@@ -48,14 +48,14 @@ class AccountTests(Base):
         self.assertEqual(so2.total_paid, D("30"))
         self.assertEqual(so2.payment_status, "partial")
         # the cash arrived in the USD box exactly once
-        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data}
+        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data if r["method"] == "CASH"}
         self.assertEqual(boxes["USD"], D("130"))
 
         # paying more than the orders need keeps the rest as credit on the account (and in the box)
         res = self.client.post(f"/api/accounts/{acc}/payments/", {"direction": "IN", "amount": "300"}, format="json")
         self.assertEqual(D(res.data["balance"]), D("-80"))  # the account is now in credit
         self.assertEqual(SalesOrder.objects.get(pk=second).payment_status, "paid")
-        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data}
+        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data if r["method"] == "CASH"}
         self.assertEqual(boxes["USD"], D("430"))
 
     def test_deleting_a_lump_sum_undoes_its_order_payments(self):
@@ -82,7 +82,7 @@ class AccountTests(Base):
         self.assertEqual(res.status_code, 201, res.content)
         self.assertEqual(D(res.data["balance"]), D("-40"))
         self.assertEqual(PurchaseOrder.objects.get(pk=po).paid_amount, D("60"))
-        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data}
+        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data if r["method"] == "CASH"}
         self.assertEqual(boxes["USD"], D("-60"))
         # a supplier cannot be asked for money, a customer cannot be paid
         wrong = self.client.post(f"/api/accounts/{acc}/payments/", {"direction": "IN", "amount": "5"}, format="json")
@@ -98,7 +98,7 @@ class AccountTests(Base):
         self.assertEqual(res.status_code, 201, res.content)  # 100 USD
         self.assertEqual(SalesOrder.objects.get(pk=o1).payment_status, "paid")
         self.assertEqual(SalesOrder.objects.get(pk=o2).payment_status, "paid")
-        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data}
+        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data if r["method"] == "CASH"}
         self.assertEqual(boxes["SYP"], D("1500000"))  # not double counted
 
     def test_account_with_history_cannot_be_deleted_and_names_are_unique(self):

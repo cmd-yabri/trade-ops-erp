@@ -45,7 +45,7 @@ class MoneyRuleTests(Base):
         return D(self.client.get(f"/api/accounts/{account}/").data["balance"])
 
     def usd_box(self):
-        return {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data}["USD"]
+        return {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data if r["method"] == "CASH"}["USD"]
 
     # --- balances count orders from the day they are created ---
 
@@ -185,7 +185,7 @@ class MoneyRuleTests(Base):
         self.sale(cus, 1, price="30")
         self.sale(cus, 1, price="30")
         self.sale(cus, 1, price="30")
-        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data}
+        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data if r["method"] == "CASH"}
         self.assertEqual(boxes["SYP"], D("1000000"))
         self.assertEqual(self.balance(cus), D("90") - D("76.92"))
 
@@ -195,7 +195,7 @@ class MoneyRuleTests(Base):
         cus = self.account("Customer")
         self.client.post(f"/api/accounts/{cus}/payments/", {"direction": "IN", "amount": "50", "branch": other.pk},
                          format="json")
-        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get(f"/api/cashbox/boxes/?branch={other.pk}").data}
+        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get(f"/api/cashbox/boxes/?branch={other.pk}").data if r["method"] == "CASH"}
         self.assertEqual(boxes["USD"], D("50"))
 
     # --- reports ---

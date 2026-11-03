@@ -25,7 +25,7 @@ def returned_quantity(item) -> Decimal:
 @transaction.atomic
 def create_purchase_return(po: PurchaseOrder, lines: list[dict], *, when: date | None = None, note: str = "",
                            money_action: str | None = None, currency: str = "USD",
-                           exchange_rate=None) -> PurchaseReturn:
+                           exchange_rate=None, method: str = "CASH") -> PurchaseReturn:
     """lines: [{"item": id, "quantity": q, "branch": id|None, "car": id|None}] (place the goods leave from).
 
     What we paid beyond the order's new value comes back: "refund" (cash into the box) or "credit"
@@ -92,12 +92,13 @@ def create_purchase_return(po: PurchaseOrder, lines: list[dict], *, when: date |
             )
         else:
             ret.currency = currency
+            ret.method = method
             if currency == "SYP":
                 if not exchange_rate or Decimal(exchange_rate) <= ZERO:
                     raise BusinessRuleError("أدخل سعر الصرف لاسترداد المبلغ بالليرة.")
                 ret.exchange_rate = Decimal(exchange_rate)
                 ret.paid_amount = (excess * ret.exchange_rate).quantize(CENT, rounding=ROUND_HALF_UP)
-            ret.save(update_fields=["refund_amount", "currency", "exchange_rate", "paid_amount"])
+            ret.save(update_fields=["refund_amount", "currency", "method", "exchange_rate", "paid_amount"])
     apply_credit(po.account)
     return ret
 

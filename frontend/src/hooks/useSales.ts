@@ -72,7 +72,7 @@ export const useAddSalesPayment = () => {
       payment,
     }: {
       orderId: number;
-      payment: { amount?: string; date?: string; currency?: string; paid_amount?: string; exchange_rate?: string };
+      payment: { amount?: string; date?: string; currency?: string; method?: string; paid_amount?: string; exchange_rate?: string };
     }) => salesService.addPayment(orderId, payment),
     onSuccess: (saved) => refresh(["financialSummary"], saved),
   });

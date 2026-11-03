@@ -65,6 +65,7 @@ import { companyHeaderHtml, escapeHtml, printBaseCss } from "@/lib/print";
 import { todayLocal, round2 } from "@/lib/utils";
 import { PaymentDialog } from "@/components/PaymentDialog";
 import { SimpleSelect } from "@/components/SimpleSelect";
+import { ProductPicker } from "@/components/ProductPicker";
 import { WhatsappButton } from "@/components/WhatsappButton";
 import { PaymentsAction, RemovePaymentsDialog } from "@/components/RemovePaymentsDialog";
 import { useFeatures } from "@/contexts/FeaturesContext";
@@ -679,30 +680,21 @@ export default function PurchaseOrders() {
                       <Label className="text-xs text-muted-foreground">
                         المنتج
                       </Label>
-                      <Select
-                        value={String(item.product)}
-                        onValueChange={(v) => {
+                      <ProductPicker
+                        value={item.product}
+                        placeholder="اختر المنتج"
+                        options={inventory.map((p) => ({ id: p.id, name: p.name }))}
+                        onChange={(id) => {
                           const items = [...newOrder.items];
-                          items[index].product = parseInt(v);
+                          items[index].product = id;
                           // start from the last price paid; the user can still change it
-                          const last = inventory.find((p) => p.id === parseInt(v))?.unit_cost;
+                          const last = inventory.find((p) => p.id === id)?.unit_cost;
                           if (items[index].unit_cost === "" && last !== undefined) {
                             items[index].unit_cost = String(Number(last));
                           }
                           setNewOrder({ ...newOrder, items });
                         }}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="اختر المنتج" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {inventory.map((p) => (
-                            <SelectItem key={p.id} value={String(p.id)}>
-                              {p.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      />
                     </div>
 
                     <div className="space-y-1">

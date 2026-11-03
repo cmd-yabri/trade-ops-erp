@@ -49,7 +49,7 @@ class BoxWarningMiddleware:
     def _balances(self):
         from cashbox.services import summary  # noqa: PLC0415
 
-        return {row["currency"]: row["balance"] for row in summary()}
+        return {(row["method"], row["currency"]): row["balance"] for row in summary()}
 
     def __call__(self, request):
         path = request.path
@@ -69,7 +69,8 @@ class BoxWarningMiddleware:
         if before is not None and 200 <= response.status_code < 300:
             try:
                 after = self._balances()
-                names = {"USD": "صندوق الدولار", "SYP": "صندوق الليرة"}
+                names = {("CASH", "USD"): "صندوق الدولار", ("CASH", "SYP"): "صندوق الليرة",
+                         ("SHAMCASH", "USD"): "شام كاش دولار", ("SHAMCASH", "SYP"): "شام كاش ليرة"}
                 notes = [
                     f"{names.get(cur, cur)} أصبح سالباً ({value:,.2f})"
                     for cur, value in after.items() if value < 0 and value < before.get(cur, 0)

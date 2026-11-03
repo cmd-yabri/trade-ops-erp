@@ -42,7 +42,7 @@ export const salesService = {
 
   addPayment: async (
     orderId: number,
-    payment: { amount?: string; date?: string; currency?: string; paid_amount?: string; exchange_rate?: string },
+    payment: { amount?: string; date?: string; currency?: string; method?: string; paid_amount?: string; exchange_rate?: string },
   ): Promise<SalesOrder> => {
     const response = await apiClient.post<SalesOrder>(
       `/api/orders/sales/${orderId}/payments/`,

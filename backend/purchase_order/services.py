@@ -99,7 +99,7 @@ def receive_purchase_order(po: PurchaseOrder, lines: dict[int, Decimal] | None =
 
 @transaction.atomic
 def set_transport(po: PurchaseOrder, cost: Decimal, payee: str, *, currency: str = "USD", paid_amount=None,
-                  exchange_rate=None, pay_date: date | None = None) -> PurchaseOrder:
+                  exchange_rate=None, pay_date: date | None = None, method: str = "CASH") -> PurchaseOrder:
     """Set (or fill in later) the transport / loading fee of an order.
 
     It always raises the landed cost of the goods. Paid to the supplier, it is added to his bill;
@@ -128,7 +128,7 @@ def set_transport(po: PurchaseOrder, cost: Decimal, payee: str, *, currency: str
         values = {
             "type": "EXPENSE", "category": Expense.FREIGHT_CATEGORY, "amount": cost,
             "description": f"أجرة نقل وتحميل PO-{po.pk} ({po.supplier})",
-            "currency": currency, "paid_amount": paid_amount if currency != "USD" else cost,
+            "currency": currency, "method": method, "paid_amount": paid_amount if currency != "USD" else cost,
             "exchange_rate": exchange_rate if currency != "USD" else None,
             "branch_id": po.branch_id,
         }
@@ -191,7 +191,7 @@ def delete_purchase_order(po: PurchaseOrder, payments_action: str | None = None)
 
 @transaction.atomic
 def add_po_payment(po: PurchaseOrder, amount: Decimal, pay_date: date | None = None, *,
-                   currency="USD", paid_amount=None, exchange_rate=None) -> POPayment:
+                   currency="USD", paid_amount=None, exchange_rate=None, method="CASH") -> POPayment:
     po = PurchaseOrder.objects.get(pk=po.pk)
     if po.status == "CANCELLED":
         raise BusinessRuleError("لا يمكن تسجيل دفعة على أمر شراء ملغى.")
@@ -202,5 +202,5 @@ def add_po_payment(po: PurchaseOrder, amount: Decimal, pay_date: date | None = N
         raise BusinessRuleError(f"المبلغ أكبر من المتبقي على أمر الشراء ({remaining:,.2f}).")
     return POPayment.objects.create(
         purchase_order=po, amount=amount, payment_date=pay_date or date.today(),
-        currency=currency, paid_amount=paid_amount, exchange_rate=exchange_rate,
+        currency=currency, method=method, paid_amount=paid_amount, exchange_rate=exchange_rate,
     )

@@ -35,7 +35,7 @@ class Phase2Tests(Base):
         return product.unit_cost
 
     def usd_box(self):
-        return {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data}["USD"]
+        return {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data if r["method"] == "CASH"}["USD"]
 
     # --- landed cost = last purchase price ---
 
@@ -108,7 +108,7 @@ class Phase2Tests(Base):
         }, format="json")
         self.assertEqual(res.status_code, 200, res.content)
         self.assertEqual(D(res.data["transport_cost"]), D("10"))
-        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data}
+        boxes = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data if r["method"] == "CASH"}
         self.assertEqual(boxes["SYP"], D("-130000"))
 
     def test_freight_expense_is_changed_only_from_its_order(self):

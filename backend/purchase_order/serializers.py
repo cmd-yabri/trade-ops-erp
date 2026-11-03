@@ -20,9 +20,9 @@ from .services import refresh_costs, set_transport
 class POPaymentSerializer(MultiCurrencyMixin, serializers.ModelSerializer):
     class Meta:
         model = POPayment
-        fields = ["id", "amount", "payment_date", "currency", "paid_amount", "exchange_rate"]
+        fields = ["id", "amount", "payment_date", "currency", "method", "paid_amount", "exchange_rate"]
         extra_kwargs = {"payment_date": {"required": False}, "amount": {"required": False},
-                        "currency": {"required": False}}
+                        "currency": {"required": False}, "method": {"required": False}}
 
 
 class POItemSerializer(serializers.ModelSerializer):
@@ -62,7 +62,7 @@ class PurchaseReturnSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PurchaseReturn
-        fields = ["id", "date", "note", "value", "refund_amount", "refund_to_credit", "currency", "paid_amount",
+        fields = ["id", "date", "note", "value", "refund_amount", "refund_to_credit", "currency", "method", "paid_amount",
                   "lines"]
 
 

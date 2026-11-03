@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useActivateLicense, useLicense } from "@/hooks/useLicense";
 import { getErrorMessage } from "@/lib/errors";
 import { isAuthenticated } from "@/lib/apiClient";
+import { NuqtaContactCard } from "@/components/NuqtaBrand";
 
 export default function License() {
   const { data: license, isLoading } = useLicense();
@@ -69,6 +70,7 @@ export default function License() {
 
         {license?.status !== "active" && (
           <>
+            <NuqtaContactCard />
             <ol className="text-sm text-muted-foreground space-y-1 list-decimal pr-5">
               <li>أرسل «رمز الجهاز» أدناه إلى الدعم الفني.</li>
               <li>ستستلم «مفتاح التفعيل». الصقه في الحقل واضغط تفعيل.</li>

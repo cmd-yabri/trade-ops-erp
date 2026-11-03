@@ -100,14 +100,14 @@ def delete_sales_order(order: SalesOrder, payments_action: str | None = None) ->
 
 @transaction.atomic
 def add_client_payment(order: SalesOrder, amount: Decimal, pay_date=None, *, currency="USD",
-                       paid_amount=None, exchange_rate=None) -> ClientPayment:
+                       paid_amount=None, exchange_rate=None, method="CASH") -> ClientPayment:
     order = SalesOrder.objects.get(pk=order.pk)
     remaining = order.remaining
     if currency != "USD" and remaining < amount <= remaining + Decimal("0.01"):
         amount = remaining  # a rounded SYP amount for "pay everything" may be a cent over
     if amount > remaining:
         raise BusinessRuleError(f"المبلغ أكبر من المتبقي على الطلب ({remaining:,.2f}).")
-    kwargs = {"order": order, "amount": amount, "currency": currency,
+    kwargs = {"order": order, "amount": amount, "currency": currency, "method": method,
               "paid_amount": paid_amount, "exchange_rate": exchange_rate}
     if pay_date:
         kwargs["date"] = pay_date

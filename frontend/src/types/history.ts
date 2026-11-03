@@ -28,6 +28,7 @@ export interface OpeningStockRow {
   paid: {
     amount: string;
     currency: "USD" | "SYP";
+    method?: "CASH" | "SHAMCASH";
     cash_amount: string;
     paid_amount: string | null;
     exchange_rate: string | null;
@@ -49,6 +50,7 @@ export interface ReturnView {
   refund_amount: number;
   refund_to_credit: boolean;
   currency: string;
+  method?: "CASH" | "SHAMCASH";
   paid_amount: string | null;
   lines: ReturnLineView[];
 }
@@ -61,6 +63,7 @@ export interface ReturnRequest {
   note?: string;
   money_action?: MoneyAction | null;
   currency?: "USD" | "SYP";
+  method?: "CASH" | "SHAMCASH";
   exchange_rate?: string;
 }
 

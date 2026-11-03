@@ -77,8 +77,8 @@ export function OpeningStockDialog({ open, onOpenChange }: OpeningStockDialogPro
     setPaying(row);
     setMoney(row.paid
       ? row.paid.currency === "SYP"
-        ? { currency: "SYP", amount: String(row.paid.paid_amount ?? row.paid.cash_amount), rate: String(row.paid.exchange_rate ?? "") }
-        : { currency: "USD", amount: String(Number(row.paid.amount)), rate: emptyMoney().rate }
+        ? { currency: "SYP", method: row.paid.method ?? "CASH", amount: String(row.paid.paid_amount ?? row.paid.cash_amount), rate: String(row.paid.exchange_rate ?? "") }
+        : { currency: "USD", method: row.paid.method ?? "CASH", amount: String(Number(row.paid.amount)), rate: emptyMoney().rate }
       : { ...emptyMoney(), amount: String(Number(row.value)) });
   };
 

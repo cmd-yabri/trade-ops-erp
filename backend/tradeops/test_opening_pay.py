@@ -59,7 +59,7 @@ class OpeningPayTests(Base):
         opening = OpeningStock.objects.get(product_id=p)
         exp = Expense.objects.get(opening_stock=opening)
         self.assertEqual((exp.amount, exp.cash_amount), (D("200"), D("3000000")))
-        syp = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data}["SYP"]
+        syp = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data if r["method"] == "CASH"}["SYP"]
         self.assertEqual(syp, D("-3000000"))
 
     def test_correcting_opening_payment_in_syp_updates_the_syp_box(self):
@@ -73,7 +73,7 @@ class OpeningPayTests(Base):
             format="json",
         )
         self.assertEqual(corrected.status_code, 200, corrected.content)
-        syp = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data}["SYP"]
+        syp = {r["currency"]: D(r["balance"]) for r in self.client.get("/api/cashbox/boxes/").data if r["method"] == "CASH"}["SYP"]
         self.assertEqual(syp, D("-1500000"))
         self.assertEqual(D(corrected.data["paid"]["amount"]), D("100"))
 

@@ -73,7 +73,7 @@ def add_payment(request, po_id):
     serializer = POPaymentSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     d = serializer.validated_data
-    add_po_payment(po, d["amount"], d.get("payment_date"), currency=d["currency"],
+    add_po_payment(po, d["amount"], d.get("payment_date"), currency=d["currency"], method=d.get("method", "CASH"),
                    paid_amount=d.get("paid_amount"), exchange_rate=d.get("exchange_rate"))
     return Response(PurchaseOrderSerializer(_orders().get(pk=po_id)).data, status=status.HTTP_201_CREATED)
 
@@ -95,6 +95,7 @@ class TransportSerializer(MultiCurrencyMixin, serializers.Serializer):
     payee = serializers.ChoiceField(choices=[PurchaseOrder.SUPPLIER, PurchaseOrder.CARRIER])
     amount = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal("0"), required=False)
     currency = serializers.CharField(required=False)
+    method = serializers.CharField(required=False)
     paid_amount = serializers.DecimalField(max_digits=16, decimal_places=2, required=False, allow_null=True)
     exchange_rate = serializers.DecimalField(max_digits=14, decimal_places=4, required=False, allow_null=True)
     date = serializers.DateField(required=False)
@@ -134,6 +135,7 @@ def transport(request, pk):
     s.is_valid(raise_exception=True)
     d = s.validated_data
     set_transport(po, d.get("amount") or Decimal("0"), d["payee"], currency=d.get("currency", "USD"),
+                  method=d.get("method", "CASH"),
                   paid_amount=d.get("paid_amount"), exchange_rate=d.get("exchange_rate"), pay_date=d.get("date"))
     return Response(PurchaseOrderSerializer(_orders().get(pk=pk)).data)
 
@@ -152,6 +154,7 @@ class ReturnInput(serializers.Serializer):
     note = serializers.CharField(required=False, allow_blank=True, max_length=300)
     money_action = serializers.ChoiceField(choices=["refund", "credit"], required=False, allow_null=True)
     currency = serializers.ChoiceField(choices=["USD", "SYP"], required=False)
+    method = serializers.ChoiceField(choices=["CASH", "SHAMCASH"], required=False)
     exchange_rate = serializers.DecimalField(max_digits=14, decimal_places=4, required=False, allow_null=True)
 
 
@@ -165,10 +168,11 @@ def po_return(request, pk):
     s = ReturnInput(data=request.data)
     s.is_valid(raise_exception=True)
     d = s.validated_data
-    if d.get("currency") == "SYP":
+    if d.get("currency") == "SYP" or d.get("method", "CASH") != "CASH":
         require_feature("money_boxes")
     create_purchase_return(po, d["lines"], when=d.get("date"), note=d.get("note", ""),
                            money_action=d.get("money_action"), currency=d.get("currency", "USD"),
+                           method=d.get("method", "CASH"),
                            exchange_rate=d.get("exchange_rate"))
     return Response(PurchaseOrderSerializer(_orders().get(pk=pk)).data, status=status.HTTP_201_CREATED)
 

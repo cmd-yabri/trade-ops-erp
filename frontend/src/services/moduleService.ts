@@ -8,6 +8,7 @@ import {
   Car,
   CarDetail,
   Currency,
+  PayMethod,
   ExchangeRow,
   Features,
   MoneyInput,
@@ -57,10 +58,11 @@ export const moduleService = {
 
   // ----- money boxes
   getBoxes: (branch?: number | null) => get<BoxSummary[]>("/api/cashbox/boxes/", { branch }),
-  getStatement: (currency: Currency, branch?: number | null) =>
-    get<BoxMovement[]>("/api/cashbox/statement/", { currency, branch }),
+  getStatement: (currency: Currency, method: PayMethod = "CASH", branch?: number | null) =>
+    get<BoxMovement[]>("/api/cashbox/statement/", { currency, method, branch }),
   addBoxEntry: (data: {
     currency: Currency;
+    method?: PayMethod;
     kind: "DEPOSIT" | "WITHDRAWAL";
     amount: string;
     note?: string;
@@ -74,8 +76,11 @@ export const moduleService = {
     rate?: string;
   }) => put<void>("/api/cashbox/movements/", data),
   getExchanges: () => get<ExchangeRow[]>("/api/cashbox/exchanges/"),
-  exchange: (data: { from_currency: Currency; from_amount: string; rate: string; note?: string }) =>
+  exchange: (data: { from_currency: Currency; from_amount: string; rate: string; note?: string; method?: PayMethod }) =>
     post<{ to_currency: Currency; to_amount: number }>("/api/cashbox/exchanges/", data),
+  /** cash box <-> ShamCash wallet, same currency */
+  walletTransfer: (data: { currency: Currency; from_method: PayMethod; to_method: PayMethod; amount: string; note?: string }) =>
+    post<void>("/api/cashbox/transfers/", data),
 
   // ----- wholesale accounts
   getAccounts: () => get<Account[]>("/api/accounts/"),

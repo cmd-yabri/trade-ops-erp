@@ -212,8 +212,8 @@ export default function Financials() {
     });
     setMoney(
       expense.currency === "SYP" && expense.paid_amount
-        ? { currency: "SYP", amount: String(expense.paid_amount), rate: String(expense.exchange_rate ?? "") }
-        : { currency: "USD", amount: String(expense.amount), rate: emptyMoney().rate },
+        ? { currency: "SYP", method: expense.method ?? "CASH", amount: String(expense.paid_amount), rate: String(expense.exchange_rate ?? "") }
+        : { currency: "USD", method: expense.method ?? "CASH", amount: String(expense.amount), rate: emptyMoney().rate },
     );
     setIsExpenseDialogOpen(true);
   };
@@ -253,6 +253,8 @@ export default function Financials() {
     partner_withdrawal: "سحب شريك",
     account_in: "دفعة حساب",
     account_out: "دفعة حساب",
+    transfer_in: "تحويل بين النقد وشام كاش",
+    transfer_out: "تحويل بين النقد وشام كاش",
   };
   const journalKindLabel = (r: JournalRow) =>
     r.category && (r.kind === "expense" || r.kind === "income")
@@ -360,6 +362,14 @@ export default function Financials() {
             {formatCurrency(flowUsd?.in ?? 0)}
           </p>
           {!!flowSyp?.in && <p className="text-sm font-semibold text-primary mt-1">+ {formatMoney(flowSyp.in, "SYP")}</p>}
+          {(!!flowUsd?.methods?.SHAMCASH.in || !!flowSyp?.methods?.SHAMCASH.in) && (
+            <p className="text-xs text-muted-foreground mt-1">
+              منها عبر شام كاش: {[
+                flowUsd?.methods?.SHAMCASH.in ? formatCurrency(flowUsd.methods.SHAMCASH.in) : "",
+                flowSyp?.methods?.SHAMCASH.in ? formatMoney(flowSyp.methods.SHAMCASH.in, "SYP") : "",
+              ].filter(Boolean).join(" + ")}
+            </p>
+          )}
           <div className="mt-3 space-y-1 text-sm">
             {IN_PARTS.filter(([key]) => flowUsd?.in_parts[key]).map(([key, label]) => (
               <div key={key} className="flex justify-between">
@@ -385,6 +395,14 @@ export default function Financials() {
             {formatCurrency(flowUsd?.out ?? 0)}
           </p>
           {!!flowSyp?.out && <p className="text-sm font-semibold text-destructive mt-1">+ {formatMoney(flowSyp.out, "SYP")}</p>}
+          {(!!flowUsd?.methods?.SHAMCASH.out || !!flowSyp?.methods?.SHAMCASH.out) && (
+            <p className="text-xs text-muted-foreground mt-1">
+              منها عبر شام كاش: {[
+                flowUsd?.methods?.SHAMCASH.out ? formatCurrency(flowUsd.methods.SHAMCASH.out) : "",
+                flowSyp?.methods?.SHAMCASH.out ? formatMoney(flowSyp.methods.SHAMCASH.out, "SYP") : "",
+              ].filter(Boolean).join(" + ")}
+            </p>
+          )}
           <div className="mt-3 space-y-1 text-sm">
             {OUT_PARTS.filter(([key]) => flowUsd?.out_parts[key]).map(([key, label]) => (
               <div key={key} className="flex justify-between">
@@ -603,6 +621,11 @@ export default function Financials() {
                           {incoming ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownLeft className="w-3 h-3" />}
                           {journalKindLabel(r)}
                         </span>
+                        {r.method === "SHAMCASH" && (
+                          <span className="mr-2 inline-flex px-2 py-1 rounded-md text-xs font-medium bg-muted text-muted-foreground whitespace-nowrap">
+                            شام كاش
+                          </span>
+                        )}
                       </td>
                       <td
                         className={cn(

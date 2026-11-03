@@ -21,6 +21,7 @@ const FEATURES: { key: FeatureFlag; title: string; text: string }[] = [
   { key: "money_boxes", title: "الصناديق (دولار وليرة)", text: "صندوقان منفصلان بالدولار والليرة السورية، دفع وقبض بأي عملة بسعر صرف يدخله المستخدم، وتحويل بين الصندوقين." },
   { key: "accounts", title: "حسابات الجملة", text: "حسابات لعملاء الجملة والموردين: كم دفع وكم بقي عليه، دائن ومدين، كشف حساب ودفعات مجمّعة." },
   { key: "partners", title: "الشركاء", text: "شركاء بنسب أرباح قابلة للتعديل، مسحوبات خلال الشهر، وزر لإقفال الشهر وتوزيع الأرباح." },
+  { key: "shamcash", title: "شام كاش", text: "محفظة شام كاش بجانب الصندوق النقدي: كل دفعة أو مصروف أو سحب يُسجَّل «نقداً» أو «شام كاش»، برصيد بالدولار ورصيد بالليرة، وتحويل بين النقد وشام كاش. تحتاج تفعيل «الصناديق». إيقافها يخفيها فقط ولا يحذف ما سُجّل." },
   { key: "whatsapp", title: "واتساب", text: "إرسال الفواتير وأوامر الشراء وكشوف الحساب عبر واتساب إلى أرقام العملاء والموردين." },
 ];
 
@@ -249,7 +250,7 @@ export function FeaturesPanel() {
               <p className="font-medium">{f.title}</p>
               <p className="text-xs text-muted-foreground mt-1">{f.text}</p>
             </div>
-            <Switch checked={features[f.key]} disabled={update.isPending} onCheckedChange={(v) => toggle(f.key, v)} />
+            <Switch checked={features[f.key]} disabled={update.isPending || (f.key === "shamcash" && !features.money_boxes)} onCheckedChange={(v) => toggle(f.key, v)} />
           </div>
         ))}
       </div>

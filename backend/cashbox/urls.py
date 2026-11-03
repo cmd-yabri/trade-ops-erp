@@ -8,4 +8,5 @@ urlpatterns = [
     path("entries/", views.add_entry),
     path("movements/", views.edit_movement),
     path("exchanges/", views.exchanges),
+    path("transfers/", views.wallet_transfer),
 ]

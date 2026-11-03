@@ -55,6 +55,7 @@ export function ReturnDialog({
   const [note, setNote] = useState("");
   const [action, setAction] = useState<MoneyAction>("refund");
   const [currency, setCurrency] = useState<"USD" | "SYP">("USD");
+  const [method, setMethod] = useState<"CASH" | "SHAMCASH">("CASH");
   const [rate, setRate] = useState(lastRate());
 
   useEffect(() => {
@@ -101,7 +102,7 @@ export function ReturnDialog({
       }),
       date,
       note,
-      ...(excess > 0 ? { money_action: action, currency, ...(currency === "SYP" ? { exchange_rate: rate } : {}) } : {}),
+      ...(excess > 0 ? { money_action: action, currency, method, ...(currency === "SYP" ? { exchange_rate: rate } : {}) } : {}),
     });
   };
 
@@ -197,6 +198,13 @@ export function ReturnDialog({
               </div>
               {action === "refund" && features.money_boxes && (
                 <div className="grid grid-cols-2 gap-3">
+                  {features.shamcash && (
+                    <SimpleSelect
+                      value={method}
+                      onChange={(v) => setMethod(v as "CASH" | "SHAMCASH")}
+                      options={[{ value: "CASH", label: "نقداً" }, { value: "SHAMCASH", label: "عبر شام كاش" }]}
+                    />
+                  )}
                   <SimpleSelect
                     value={currency}
                     onChange={(v) => setCurrency(v as "USD" | "SYP")}

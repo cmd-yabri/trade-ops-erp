@@ -17,9 +17,9 @@ CENT = Decimal("0.01")
 HUNDRED = Decimal("100")
 
 
-def withdrawal_movements(currency: str, branch: int | None = None) -> list[dict]:
+def withdrawal_movements(currency: str, branch: int | None = None, method: str = "CASH") -> list[dict]:
     """Partner withdrawals as cash-box movements (money out)."""
-    rows = PartnerWithdrawal.objects.filter(currency=currency).select_related("partner")
+    rows = PartnerWithdrawal.objects.filter(currency=currency, method=method).select_related("partner")
     if branch:
         rows = rows.filter(branch_id=branch)
     return [

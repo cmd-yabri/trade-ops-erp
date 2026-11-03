@@ -68,7 +68,7 @@ def add_order_payment(request, order_id):
     serializer = ClientPaymentSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     d = serializer.validated_data
-    add_client_payment(order, d["amount"], d.get("date"), currency=d["currency"],
+    add_client_payment(order, d["amount"], d.get("date"), currency=d["currency"], method=d.get("method", "CASH"),
                        paid_amount=d.get("paid_amount"), exchange_rate=d.get("exchange_rate"))
     return Response(_ser(request, _orders().get(pk=order_id)).data, status=status.HTTP_201_CREATED)
 
@@ -87,6 +87,7 @@ class ReturnInput(serializers.Serializer):
     note = serializers.CharField(required=False, allow_blank=True, max_length=300)
     money_action = serializers.ChoiceField(choices=["refund", "credit"], required=False, allow_null=True)
     currency = serializers.ChoiceField(choices=["USD", "SYP"], required=False)
+    method = serializers.ChoiceField(choices=["CASH", "SHAMCASH"], required=False)
     exchange_rate = serializers.DecimalField(max_digits=14, decimal_places=4, required=False, allow_null=True)
 
 
@@ -100,10 +101,11 @@ def order_return(request, pk):
     s = ReturnInput(data=request.data)
     s.is_valid(raise_exception=True)
     d = s.validated_data
-    if d.get("currency") == "SYP":
+    if d.get("currency") == "SYP" or d.get("method", "CASH") != "CASH":
         require_feature("money_boxes")
     create_sales_return(order, d["lines"], when=d.get("date"), note=d.get("note", ""),
                         money_action=d.get("money_action"), currency=d.get("currency", "USD"),
+                        method=d.get("method", "CASH"),
                         exchange_rate=d.get("exchange_rate"))
     return Response(_ser(request, _orders().get(pk=pk)).data, status=status.HTTP_201_CREATED)
 

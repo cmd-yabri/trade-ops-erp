@@ -165,15 +165,20 @@ def cash_flow(start: date | None = None, end: date | None = None, branch: int | 
     Every movement of the boxes counts (payments, expenses, income, stock bought, transport, refunds,
     deposits, withdrawals) except currency exchanges, which only move money between the boxes.
     """
-    from cashbox.services import CURRENCIES, movements  # noqa: PLC0415
+    from cashbox.services import CURRENCIES, METHODS, movements  # noqa: PLC0415
 
     out = {}
     for currency in CURRENCIES:
-        flow = {"in": ZERO, "out": ZERO, "in_parts": {}, "out_parts": {}}
-        for row in movements(currency, branch):
-            if row["kind"].startswith("exchange") or (start and row["date"] < start) or (end and row["date"] > end):
+        flow = {"in": ZERO, "out": ZERO, "in_parts": {}, "out_parts": {},
+                "methods": {m: {"in": ZERO, "out": ZERO} for m in METHODS}}
+        rows = [row for method in METHODS for row in movements(currency, branch, method=method)]
+        for row in rows:
+            # exchanges and cash <-> ShamCash transfers only move money between boxes
+            if row["kind"].startswith(("exchange", "transfer")) or (start and row["date"] < start) \
+                    or (end and row["date"] > end):
                 continue
             amount = row["amount"]
+            flow["methods"][row["method"]]["in" if amount > 0 else "out"] += abs(amount)
             if amount > 0:
                 part = CASH_IN_PARTS.get(row["kind"], "other")
                 flow["in"] += amount

@@ -105,14 +105,15 @@ def journal(request):
     """Every money movement, newest first: customer and supplier payments, expenses, income, refunds,
     deposits, withdrawals, exchanges ... from both cash boxes (the SYP box when it is switched on)."""
     require_admin(request)
-    from cashbox.services import CURRENCIES, movements  # noqa: PLC0415
+    from cashbox.services import CURRENCIES, METHODS, movements  # noqa: PLC0415
     from user.models import FeatureSettings  # noqa: PLC0415
 
     currencies = CURRENCIES if FeatureSettings.current().money_boxes else ("USD",)
     rows = []
-    for currency in currencies:
-        for row in movements(currency, _branch(request), keep_stamp=True):
-            rows.append({**row, "currency": currency})
+    for method in METHODS if FeatureSettings.current().money_boxes else ("CASH",):
+        for currency in currencies:
+            for row in movements(currency, _branch(request), keep_stamp=True, method=method):
+                rows.append({**row, "currency": currency})
     # same day: in the order things were entered (rows from before entry times were kept come first)
     rows.sort(key=lambda r: (r["date"], r.pop("_stamp", None) or datetime.min))
     return Response(list(reversed(rows))[:3000])

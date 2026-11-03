@@ -124,6 +124,8 @@ class POPayment(models.Model):
     account_payment = models.ForeignKey("accounts.AccountPayment", null=True, blank=True, on_delete=models.CASCADE,
                                          related_name="po_payments")
     currency = models.CharField(max_length=3, default="USD")
+    # How the money moved: CASH (the cash box) or SHAMCASH (the ShamCash wallet), same currency rules.
+    method = models.CharField(max_length=10, default="CASH")
     paid_amount = models.DecimalField(max_digits=16, decimal_places=2, null=True, blank=True)
     exchange_rate = models.DecimalField(max_digits=14, decimal_places=4, null=True, blank=True)
     # When it was entered: orders same-day lines in statements (older rows have none).
@@ -149,6 +151,8 @@ class PurchaseReturn(models.Model):
     refund_amount = models.DecimalField(max_digits=12, decimal_places=2, default=ZERO)
     refund_to_credit = models.BooleanField(default=False)
     currency = models.CharField(max_length=3, default="USD")
+    # How the money moved: CASH (the cash box) or SHAMCASH (the ShamCash wallet), same currency rules.
+    method = models.CharField(max_length=10, default="CASH")
     paid_amount = models.DecimalField(max_digits=16, decimal_places=2, null=True, blank=True)
     exchange_rate = models.DecimalField(max_digits=14, decimal_places=4, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

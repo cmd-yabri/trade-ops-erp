@@ -41,9 +41,10 @@ class AccountSerializer(serializers.ModelSerializer):
 class PaymentSerializer(MultiCurrencyMixin, serializers.ModelSerializer):
     class Meta:
         model = AccountPayment
-        fields = ["id", "direction", "amount", "currency", "paid_amount", "exchange_rate", "date", "note", "branch"]
+        fields = ["id", "direction", "amount", "currency", "method", "paid_amount", "exchange_rate", "date", "note", "branch"]
         extra_kwargs = {"date": {"required": False}, "amount": {"required": False},
-                        "currency": {"required": False}, "branch": {"required": False}}
+                        "currency": {"required": False}, "method": {"required": False},
+                        "branch": {"required": False}}
 
 
 class EntrySerializer(serializers.ModelSerializer):
@@ -132,7 +133,8 @@ def account_payment(request, pk):
     if d["direction"] == AccountPayment.OUT and not account.is_supplier:
         raise serializers.ValidationError("هذا الحساب ليس مورداً.")
     services.record_payment(
-        account, d["direction"], d["amount"], currency=d["currency"], paid_amount=d.get("paid_amount"),
+        account, d["direction"], d["amount"], currency=d["currency"], method=d.get("method", "CASH"),
+        paid_amount=d.get("paid_amount"),
         exchange_rate=d.get("exchange_rate"), when=d.get("date"), note=d.get("note", ""),
         branch_id=d["branch"].pk if d.get("branch") else default_branch().pk,  # the box of the branch that took it
     )

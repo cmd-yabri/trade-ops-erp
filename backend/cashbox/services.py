@@ -3,6 +3,7 @@ from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import transaction
+from django.db.models import Q
 
 from invoice.models import Expense
 from order.models import ClientPayment
@@ -10,12 +11,21 @@ from purchase_order.models import POPayment
 from tradeops.currency import to_usd
 from tradeops.errors import BusinessRuleError
 
-from .models import BoxEntry, Exchange
+from .models import BoxEntry, Exchange, WalletTransfer
 
 ZERO = Decimal("0")
 CENT = Decimal("0.01")
 CURRENCIES = ("USD", "SYP")
-NAMES = {"USD": "صندوق الدولار", "SYP": "صندوق الليرة السورية"}
+METHODS = ("CASH", "SHAMCASH")  # the cash box and the ShamCash wallet; each has a USD and a SYP balance
+NAMES = {("CASH", "USD"): "صندوق الدولار", ("CASH", "SYP"): "صندوق الليرة السورية",
+         ("SHAMCASH", "USD"): "شام كاش - دولار", ("SHAMCASH", "SYP"): "شام كاش - ليرة سورية"}
+METHOD_NAMES = {"CASH": "نقداً", "SHAMCASH": "شام كاش"}
+
+
+def check_method(method: str) -> str:
+    if method not in METHODS:
+        raise BusinessRuleError("طريقة الدفع غير معروفة.")
+    return method
 
 
 def _move(when, kind, description, amount, ref, branch_id=None, stamp=None, *, edit_amount=None,
@@ -25,14 +35,15 @@ def _move(when, kind, description, amount, ref, branch_id=None, stamp=None, *, e
             "edit_amount": edit_amount, "edit_note": edit_note, "edit_rate": edit_rate, "_stamp": stamp}
 
 
-def movements(currency: str, branch: int | None = None, keep_stamp: bool = False) -> list[dict]:
-    """Every movement of one box, oldest first. amount > 0 = money in, < 0 = money out.
+def movements(currency: str, branch: int | None = None, keep_stamp: bool = False,
+              method: str = "CASH") -> list[dict]:
+    """Every movement of one box (a method + a currency), oldest first. amount > 0 = money in, < 0 = money out.
 
     keep_stamp leaves each row's entry time in "_stamp" (to merge the boxes in one list)."""
     rows = []
 
     # Parts of an account lump sum are listed once, as the lump sum itself (accounts.cash_movements).
-    payments = ClientPayment.objects.filter(currency=currency, account_payment__isnull=True).select_related("order")
+    payments = ClientPayment.objects.filter(currency=currency, method=method, account_payment__isnull=True).select_related("order")
     if branch:
         payments = payments.filter(order__branch_id=branch)
     for p in payments:
@@ -40,7 +51,7 @@ def movements(currency: str, branch: int | None = None, keep_stamp: bool = False
                           p.cash_amount, f"sale_payment:{p.id}", p.order.branch_id, p.created_at,
                           edit_amount=p.cash_amount, edit_rate=p.exchange_rate))
 
-    paid = POPayment.objects.filter(currency=currency, account_payment__isnull=True).select_related("purchase_order")
+    paid = POPayment.objects.filter(currency=currency, method=method, account_payment__isnull=True).select_related("purchase_order")
     if branch:
         paid = paid.filter(purchase_order__branch_id=branch)
     for p in paid:
@@ -49,7 +60,7 @@ def movements(currency: str, branch: int | None = None, keep_stamp: bool = False
                           -p.cash_amount, f"po_payment:{p.id}", p.purchase_order.branch_id, p.created_at,
                           edit_amount=p.cash_amount, edit_rate=p.exchange_rate))
 
-    expenses = Expense.objects.filter(currency=currency)
+    expenses = Expense.objects.filter(currency=currency, method=method)
     if branch:
         expenses = expenses.filter(branch_id=branch)
     for e in expenses:
@@ -59,7 +70,7 @@ def movements(currency: str, branch: int | None = None, keep_stamp: bool = False
         rows[-1]["category"] = e.category
         rows[-1].update(editable=True, edit_amount=e.cash_amount, edit_note=e.description, edit_rate=e.exchange_rate)
 
-    entries = BoxEntry.objects.filter(currency=currency)
+    entries = BoxEntry.objects.filter(currency=currency, method=method)
     if branch:
         entries = entries.filter(branch_id=branch)
     for en in entries:
@@ -69,7 +80,7 @@ def movements(currency: str, branch: int | None = None, keep_stamp: bool = False
                           sign * en.amount, f"entry:{en.id}", en.branch_id, en.created_at,
                           edit_amount=en.amount, edit_note=en.note))
 
-    swaps = Exchange.objects.all()
+    swaps = Exchange.objects.filter(method=method)
     if branch:
         swaps = swaps.filter(branch_id=branch)
     for ex in swaps:
@@ -86,7 +97,7 @@ def movements(currency: str, branch: int | None = None, keep_stamp: bool = False
     from order.models import SalesReturn  # noqa: PLC0415
     from purchase_order.models import PurchaseReturn  # noqa: PLC0415
 
-    refunds = SalesReturn.objects.filter(currency=currency, refund_to_credit=False,
+    refunds = SalesReturn.objects.filter(currency=currency, method=method, refund_to_credit=False,
                                          refund_amount__gt=0).select_related("order")
     if branch:
         refunds = refunds.filter(order__branch_id=branch)
@@ -96,7 +107,7 @@ def movements(currency: str, branch: int | None = None, keep_stamp: bool = False
                           edit_amount=r.cash_amount, edit_note=r.note, edit_rate=r.exchange_rate))
         if r.note:
             rows[-1]["description"] += f" - {r.note}"
-    back = PurchaseReturn.objects.filter(currency=currency, refund_to_credit=False,
+    back = PurchaseReturn.objects.filter(currency=currency, method=method, refund_to_credit=False,
                                          refund_amount__gt=0).select_related("purchase_order")
     if branch:
         back = back.filter(purchase_order__branch_id=branch)
@@ -111,8 +122,22 @@ def movements(currency: str, branch: int | None = None, keep_stamp: bool = False
     from accounts.services import cash_movements  # noqa: PLC0415
     from partners.services import withdrawal_movements  # noqa: PLC0415
 
-    rows.extend(withdrawal_movements(currency, branch))
-    rows.extend(cash_movements(currency, branch))
+    rows.extend(withdrawal_movements(currency, branch, method))
+    rows.extend(cash_movements(currency, branch, method))
+
+    moves = WalletTransfer.objects.filter(currency=currency).filter(Q(from_method=method) | Q(to_method=method))
+    if branch:
+        moves = moves.filter(branch_id=branch)
+    for tr in moves:
+        going_out = tr.from_method == method
+        other = METHOD_NAMES.get(tr.to_method if going_out else tr.from_method, "")
+        label = (f"تحويل إلى {other}" if going_out else f"تحويل من {other}") + (f" - {tr.note}" if tr.note else "")
+        rows.append(_move(tr.date, "transfer_out" if going_out else "transfer_in", label,
+                          -tr.amount if going_out else tr.amount, f"transfer:{tr.id}", tr.branch_id, tr.created_at,
+                          edit_amount=tr.amount, edit_note=tr.note))
+
+    for row in rows:
+        row["method"] = method
 
     # Same day: in the order things were entered; rows from before entry times were kept
     # come first, money in before money out.
@@ -123,30 +148,50 @@ def movements(currency: str, branch: int | None = None, keep_stamp: bool = False
     return rows
 
 
-def balance(currency: str, branch: int | None = None) -> Decimal:
-    return sum((r["amount"] for r in movements(currency, branch)), ZERO)
+def balance(currency: str, branch: int | None = None, method: str = "CASH") -> Decimal:
+    return sum((r["amount"] for r in movements(currency, branch, method=method)), ZERO)
 
 
 def summary(branch: int | None = None) -> list[dict]:
     out = []
-    for currency in CURRENCIES:
-        rows = movements(currency, branch)
-        out.append({
-            "currency": currency, "name": NAMES[currency],
-            "balance": sum((r["amount"] for r in rows), ZERO),
-            "total_in": sum((r["amount"] for r in rows if r["amount"] > 0), ZERO),
-            "total_out": -sum((r["amount"] for r in rows if r["amount"] < 0), ZERO),
-        })
+    for method in METHODS:
+        for currency in CURRENCIES:
+            rows = movements(currency, branch, method=method)
+            out.append({
+                "method": method, "currency": currency, "name": NAMES[(method, currency)],
+                "balance": sum((r["amount"] for r in rows), ZERO),
+                "total_in": sum((r["amount"] for r in rows if r["amount"] > 0), ZERO),
+                "total_out": -sum((r["amount"] for r in rows if r["amount"] < 0), ZERO),
+            })
     return out
 
 
 @transaction.atomic
 def add_entry(currency: str, kind: str, amount: Decimal, note: str = "", when: date | None = None,
-              branch_id: int | None = None) -> BoxEntry:
-    if kind == BoxEntry.WITHDRAWAL and amount > balance(currency):
+              branch_id: int | None = None, method: str = "CASH") -> BoxEntry:
+    check_method(method)
+    if kind == BoxEntry.WITHDRAWAL and amount > balance(currency, method=method):
         raise BusinessRuleError("الرصيد في الصندوق لا يكفي لهذا السحب.")
-    return BoxEntry.objects.create(currency=currency, kind=kind, amount=amount, note=note,
+    return BoxEntry.objects.create(currency=currency, method=method, kind=kind, amount=amount, note=note,
                                    date=when or date.today(), branch_id=branch_id)
+
+
+@transaction.atomic
+def transfer_between(currency: str, from_method: str, to_method: str, amount: Decimal, note: str = "",
+                     when: date | None = None, branch_id: int | None = None) -> WalletTransfer:
+    """Move money between the cash box and the ShamCash wallet (same currency, no accounting effect)."""
+    check_method(from_method)
+    check_method(to_method)
+    if currency not in CURRENCIES:
+        raise BusinessRuleError("عملة غير معروفة.")
+    if from_method == to_method:
+        raise BusinessRuleError("اختر صندوقين مختلفين للتحويل بينهما.")
+    if amount < CENT:
+        raise BusinessRuleError("المبلغ يجب أن يكون أكبر من صفر.")
+    if amount > balance(currency, method=from_method):
+        raise BusinessRuleError("الرصيد في الصندوق لا يكفي لهذا التحويل.")
+    return WalletTransfer.objects.create(currency=currency, from_method=from_method, to_method=to_method,
+                                         amount=amount, note=note, date=when or date.today(), branch_id=branch_id)
 
 
 @transaction.atomic
@@ -192,10 +237,21 @@ def edit_movement(ref: str, currency: str, amount: Decimal, when: date, note: st
         if entry is None:
             raise BusinessRuleError("حركة الصندوق غير موجودة.")
         check_period(entry.date)
-        if entry.kind == BoxEntry.WITHDRAWAL and amount > balance(currency, entry.branch_id) + entry.amount:
+        if entry.kind == BoxEntry.WITHDRAWAL and amount > balance(currency, entry.branch_id, entry.method) + entry.amount:
             raise BusinessRuleError("الرصيد في الصندوق لا يكفي لهذا السحب.")
         entry.amount, entry.date, entry.note = amount, when, note
         entry.save(update_fields=["amount", "date", "note"])
+        return
+
+    if kind == "transfer":
+        move = WalletTransfer.objects.select_for_update().filter(pk=pk, currency=currency).first()
+        if move is None:
+            raise BusinessRuleError("حركة التحويل غير موجودة.")
+        check_period(move.date)
+        if amount > balance(currency, move.branch_id, move.from_method) + move.amount:
+            raise BusinessRuleError("الرصيد في الصندوق لا يكفي لهذا التحويل.")
+        move.amount, move.date, move.note = amount, when, note[:300]
+        move.save(update_fields=["amount", "date", "note"])
         return
 
     if kind == "expense":
@@ -284,7 +340,7 @@ def edit_movement(ref: str, currency: str, amount: Decimal, when: date, note: st
         to_amount = to_amount.quantize(CENT, rounding=ROUND_HALF_UP)
         if from_amount < CENT or to_amount < CENT:
             raise BusinessRuleError("المبلغ صغير جداً بعد التحويل.")
-        if from_amount > balance(swap.from_currency, swap.branch_id) + swap.from_amount:
+        if from_amount > balance(swap.from_currency, swap.branch_id, swap.method) + swap.from_amount:
             raise BusinessRuleError("الرصيد في صندوق التحويل لا يكفي.")
         swap.from_amount, swap.to_amount, swap.rate = from_amount, to_amount, new_rate
         swap.date, swap.note = when, note[:300]
@@ -360,13 +416,14 @@ def edit_movement(ref: str, currency: str, amount: Decimal, when: date, note: st
 
 @transaction.atomic
 def exchange(from_currency: str, from_amount: Decimal, rate: Decimal, note: str = "",
-             when: date | None = None, branch_id: int | None = None) -> Exchange:
-    """Move money between the boxes. rate = SYP per 1 USD; works in both directions."""
+             when: date | None = None, branch_id: int | None = None, method: str = "CASH") -> Exchange:
+    """Move money between the USD and SYP boxes of one method. rate = SYP per 1 USD; works in both directions."""
+    check_method(method)
     if from_currency not in CURRENCIES:
         raise BusinessRuleError("عملة غير معروفة.")
     if from_amount <= ZERO or rate <= ZERO:
         raise BusinessRuleError("أدخل مبلغاً وسعر صرف أكبر من صفر.")
-    if from_amount > balance(from_currency):
+    if from_amount > balance(from_currency, method=method):
         raise BusinessRuleError("الرصيد في الصندوق لا يكفي لهذا التحويل.")
     if from_currency == "SYP":
         to_currency, to_amount = "USD", from_amount / rate
@@ -377,5 +434,5 @@ def exchange(from_currency: str, from_amount: Decimal, rate: Decimal, note: str 
         raise BusinessRuleError("المبلغ صغير جداً بعد التحويل.")
     return Exchange.objects.create(
         from_currency=from_currency, to_currency=to_currency, from_amount=from_amount,
-        to_amount=to_amount, rate=rate, note=note, date=when or date.today(), branch_id=branch_id,
+        to_amount=to_amount, rate=rate, note=note, date=when or date.today(), branch_id=branch_id, method=method,
     )

@@ -96,6 +96,7 @@ def _paid_json(o):
     return {
         "amount": paid.amount,
         "currency": paid.currency,
+        "method": paid.method,
         "cash_amount": paid.cash_amount,
         "paid_amount": paid.paid_amount,
         "exchange_rate": paid.exchange_rate,
@@ -157,10 +158,10 @@ def opening_pay(request, pk):
     d = s.validated_data
     if request.method == "PUT":
         correct_payment(
-            opening, amount=d["amount"], currency=d["currency"], paid_amount=d.get("paid_amount"),
+            opening, amount=d["amount"], currency=d["currency"], method=d["method"], paid_amount=d.get("paid_amount"),
             exchange_rate=d.get("exchange_rate"), when=d.get("date"),
         )
         return Response(_opening_row(OpeningStock.objects.get(pk=pk)))
-    pay_from_box(opening, d["amount"], currency=d["currency"], paid_amount=d.get("paid_amount"),
+    pay_from_box(opening, d["amount"], currency=d["currency"], method=d["method"], paid_amount=d.get("paid_amount"),
                  exchange_rate=d.get("exchange_rate"), when=d.get("date"))
     return Response(_opening_row(OpeningStock.objects.get(pk=pk)), status=status.HTTP_201_CREATED)

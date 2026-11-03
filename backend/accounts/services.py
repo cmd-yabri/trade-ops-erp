@@ -197,10 +197,12 @@ def _split_cash(total_usd: Decimal, paid_cash: Decimal, parts: list[Decimal]) ->
 
 @transaction.atomic
 def record_payment(account: Account, direction: str, amount: Decimal, *, currency="USD", paid_amount=None,
-                   exchange_rate=None, when: date | None = None, note: str = "", branch_id=None) -> AccountPayment:
+                   exchange_rate=None, when: date | None = None, note: str = "", branch_id=None,
+                   method="CASH") -> AccountPayment:
     """Lump-sum payment: spread over the oldest unpaid orders, the rest stays as credit on the account."""
     ap = AccountPayment.objects.create(
-        account=account, direction=direction, amount=amount, currency=currency, paid_amount=paid_amount,
+        account=account, direction=direction, amount=amount, currency=currency, method=method,
+        paid_amount=paid_amount,
         exchange_rate=exchange_rate, date=when or date.today(), note=note, branch_id=branch_id,
     )
     apply_credit(account)
@@ -266,7 +268,7 @@ def apply_credit(account: Account | None) -> None:
             if rest <= ZERO:
                 cash_parts[-1] = available_cash - sum(cash_parts[:-1], ZERO)
             for (order, part), cash_part in zip(picks, cash_parts):
-                common = {"amount": part, "currency": ap.currency, "account_payment": ap,
+                common = {"amount": part, "currency": ap.currency, "method": ap.method, "account_payment": ap,
                           "paid_amount": cash_part if ap.currency != "USD" else None,
                           "exchange_rate": ap.exchange_rate}
                 if direction == AccountPayment.IN:
@@ -300,7 +302,8 @@ def settle_removed_payments(order, account: Account | None, action: str, *, inbo
         for p in direct:
             AccountPayment.objects.create(
                 account=account, direction=AccountPayment.IN if inbound else AccountPayment.OUT,
-                amount=p.amount, currency=p.currency, paid_amount=p.paid_amount, exchange_rate=p.exchange_rate,
+                amount=p.amount, currency=p.currency, method=p.method, paid_amount=p.paid_amount,
+                exchange_rate=p.exchange_rate,
                 date=p.date if inbound else p.payment_date, branch_id=branch_id,
                 note=f"رصيد من دفعات {prefix}-{order.pk}",
             )
@@ -308,11 +311,11 @@ def settle_removed_payments(order, account: Account | None, action: str, *, inbo
         p.delete()
 
 
-def cash_movements(currency: str, branch: int | None = None) -> list[dict]:
+def cash_movements(currency: str, branch: int | None = None, method: str = "CASH") -> list[dict]:
     """Lump-sum payments for the cash box statement: one line for the whole amount handed over,
     saying which orders it paid (its order parts are not listed again)."""
     # lump sums that are credit moved from a return carry no cash
-    rows = AccountPayment.objects.filter(currency=currency, sales_return__isnull=True,
+    rows = AccountPayment.objects.filter(currency=currency, method=method, sales_return__isnull=True,
                                          purchase_return__isnull=True).select_related("account")
     if branch:
         rows = rows.filter(branch_id=branch)

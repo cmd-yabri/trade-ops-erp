@@ -36,10 +36,10 @@ class WithdrawalSerializer(MultiCurrencyMixin, serializers.ModelSerializer):
 
     class Meta:
         model = PartnerWithdrawal
-        fields = ["id", "partner", "partner_name", "amount", "currency", "paid_amount", "exchange_rate",
+        fields = ["id", "partner", "partner_name", "amount", "currency", "method", "paid_amount", "exchange_rate",
                   "date", "note"]
         extra_kwargs = {"date": {"required": False}, "amount": {"required": False},
-                        "currency": {"required": False}}
+                        "currency": {"required": False}, "method": {"required": False}}
 
 
 class ProfitOpeningLineInputSerializer(serializers.Serializer):

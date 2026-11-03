@@ -1,9 +1,11 @@
 // Types for the optional modules (branches, cars, money boxes, accounts, partners, WhatsApp).
 
 export type Currency = "USD" | "SYP";
+/** How money moved: the cash box or the ShamCash wallet (each has its own USD and SYP balance). */
+export type PayMethod = "CASH" | "SHAMCASH";
 
 /** The optional modules that are switched on / off. */
-export type FeatureFlag = "branches" | "cars" | "money_boxes" | "accounts" | "partners" | "whatsapp";
+export type FeatureFlag = "branches" | "cars" | "money_boxes" | "accounts" | "partners" | "whatsapp" | "shamcash";
 
 export interface Features {
   branches: boolean;
@@ -12,6 +14,7 @@ export interface Features {
   accounts: boolean;
   partners: boolean;
   whatsapp: boolean;
+  shamcash: boolean;
   whatsapp_country_code: string;
   /** the WhatsApp group that gets reports (…@g.us) and its name */
   whatsapp_group_jid: string;
@@ -74,11 +77,13 @@ export interface StockTransferRow {
 export interface MoneyInput {
   amount?: string; // USD value (when currency is USD)
   currency?: Currency;
+  method?: PayMethod;
   paid_amount?: string; // cash handed over in `currency`
   exchange_rate?: string;
 }
 
 export interface BoxSummary {
+  method: PayMethod;
   currency: Currency;
   name: string;
   balance: number;
@@ -97,6 +102,7 @@ export interface BoxMovement {
   edit_amount: number | null;
   edit_note: string;
   edit_rate: number | null;
+  method?: PayMethod;
 }
 
 export interface ExchangeRow {
@@ -108,6 +114,7 @@ export interface ExchangeRow {
   rate: number;
   note: string;
   date: string;
+  method?: PayMethod;
 }
 
 export interface Account {
@@ -224,6 +231,7 @@ export interface PartnerDetail extends Partner {
     id: number;
     amount: string;
     currency: Currency;
+    method?: PayMethod;
     paid_amount: string | null;
     date: string;
     note: string;

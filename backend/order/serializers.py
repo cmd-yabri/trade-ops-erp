@@ -22,9 +22,9 @@ from .services import book_stock, unbook_stock
 class ClientPaymentSerializer(MultiCurrencyMixin, serializers.ModelSerializer):
     class Meta:
         model = ClientPayment
-        fields = ["id", "amount", "date", "currency", "paid_amount", "exchange_rate"]
+        fields = ["id", "amount", "date", "currency", "method", "paid_amount", "exchange_rate"]
         extra_kwargs = {"date": {"required": False}, "amount": {"required": False},
-                        "currency": {"required": False}}
+                        "currency": {"required": False}, "method": {"required": False}}
 
 
 class FreelanceJobSerializer(serializers.ModelSerializer):
@@ -51,7 +51,7 @@ class SalesReturnSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SalesReturn
-        fields = ["id", "date", "note", "value", "refund_amount", "refund_to_credit", "currency", "paid_amount",
+        fields = ["id", "date", "note", "value", "refund_amount", "refund_to_credit", "currency", "method", "paid_amount",
                   "lines"]
 
 

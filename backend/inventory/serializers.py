@@ -34,6 +34,7 @@ class OpeningPaymentSerializer(MultiCurrencyMixin, serializers.Serializer):
     """Opening stock paid from a cash box: amount in USD, or SYP handed over plus the rate."""
 
     currency = serializers.CharField(required=False)
+    method = serializers.CharField(required=False)
     amount = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0.01"), required=False)
     paid_amount = serializers.DecimalField(max_digits=16, decimal_places=2, required=False, allow_null=True)
     exchange_rate = serializers.DecimalField(max_digits=14, decimal_places=4, required=False, allow_null=True)
@@ -147,7 +148,7 @@ class ProductSerializer(serializers.ModelSerializer):
             if payment:
                 if self._staff():
                     raise serializers.ValidationError({"opening_payment": "الدفع من الصندوق للمدير فقط."})
-                pay_from_box(opening, payment["amount"], currency=payment["currency"],
+                pay_from_box(opening, payment["amount"], currency=payment["currency"], method=payment["method"],
                              paid_amount=payment.get("paid_amount"), exchange_rate=payment.get("exchange_rate"),
                              when=payment.get("date"))
         return product
@@ -227,7 +228,7 @@ class ProductSerializer(serializers.ModelSerializer):
             else:
                 payment = payment_correction["payment"]
                 correct_payment(
-                    opening, amount=payment["amount"], currency=payment["currency"],
+                    opening, amount=payment["amount"], currency=payment["currency"], method=payment["method"],
                     paid_amount=payment.get("paid_amount"), exchange_rate=payment.get("exchange_rate"),
                     when=payment.get("date"),
                 )

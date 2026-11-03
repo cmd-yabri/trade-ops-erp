@@ -49,6 +49,8 @@ class Expense(models.Model):
     date = models.DateField(default=date.today)
     branch = models.ForeignKey("locations.Branch", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     currency = models.CharField(max_length=3, default="USD")
+    # How the money moved: CASH (the cash box) or SHAMCASH (the ShamCash wallet), same currency rules.
+    method = models.CharField(max_length=10, default="CASH")
     paid_amount = models.DecimalField(max_digits=16, decimal_places=2, null=True, blank=True)
     exchange_rate = models.DecimalField(max_digits=14, decimal_places=4, null=True, blank=True)
     # Expenses of a vehicle (fuel, maintenance ...) show on that car's page.

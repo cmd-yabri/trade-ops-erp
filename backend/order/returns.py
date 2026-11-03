@@ -30,7 +30,8 @@ def _excess_after(order: SalesOrder, value: Decimal) -> Decimal:
 
 @transaction.atomic
 def create_sales_return(order: SalesOrder, lines: list[dict], *, when: date | None = None, note: str = "",
-                        money_action: str | None = None, currency: str = "USD", exchange_rate=None) -> SalesReturn:
+                        money_action: str | None = None, currency: str = "USD", exchange_rate=None,
+                        method: str = "CASH") -> SalesReturn:
     """lines: [{"item": id, "quantity": q, "branch": id|None, "car": id|None}] (place: where it goes back).
 
     money_action decides what happens to money the customer paid beyond the new total:
@@ -101,12 +102,13 @@ def create_sales_return(order: SalesOrder, lines: list[dict], *, when: date | No
             )
         else:
             ret.currency = currency
+            ret.method = method
             if currency == "SYP":
                 if not exchange_rate or Decimal(exchange_rate) <= ZERO:
                     raise BusinessRuleError("أدخل سعر الصرف لإعادة المبلغ بالليرة.")
                 ret.exchange_rate = Decimal(exchange_rate)
                 ret.paid_amount = (excess * ret.exchange_rate).quantize(CENT, rounding=ROUND_HALF_UP)
-            ret.save(update_fields=["refund_amount", "currency", "exchange_rate", "paid_amount"])
+            ret.save(update_fields=["refund_amount", "currency", "method", "exchange_rate", "paid_amount"])
     apply_credit(order.account)
     return ret
 

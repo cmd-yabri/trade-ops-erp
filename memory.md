@@ -17,3 +17,7 @@ Created 2026-11-01 as a copy of SolarOps (`C:\Users\msi\Desktop\Solar-Ops`, bran
 * Test fix: `test_period_windows` was date dependent (failed on the 1st of a month); now month-aware.
 * Gotchas: the `Documents\T...` style backslash in a non-raw docstring gives a SyntaxWarning (fixed once); dev servers (vite/esbuild) must be stopped before `release.bat`.
 * Still not done: backup of vendor keys is on `D:\TradeOps-vendor-backup\`; push to GitHub never done; WhatsApp sidecar and real printing untested; some copy (e.g. "cars") remains shop-flavoured.
+
+## Update 2026-11-03 (v1.0.1, uncommitted)
+* Ported from SolarOps 1.0.7 (incl. the optional ShamCash switch in Settings, off by default): ShamCash (cash/ShamCash on all money paths, violet wallet colour; order migration renumbered `0011_shamcash_method` after `0010_free_text_service_name`), redesigned cash-boxes page, `ProductPicker` search in order item rows, license lock screen contact card (nuqta logo + WhatsApp/email), month-aware test. 229 tests OK; `dist\TradeOps-Setup-1.0.1.exe` sha256 0BC9A1A2...E70E. Guide + PDF updated (screenshots from dev app; PDF not visually checked). Installer not installed/launch-tested.
+* Dev DB `data\` was migrated, got dev admin `qa_view`/`qa-view-Pass1`, 10 demo products, demo cash-box entries and one sale: delete before shipping anything from this folder (backup of before: Temp	rade-db-backup.sqlite3). Dev env: TRADEOPS_DEBUG=1, TRADEOPS_LICENSE_BYPASS=1.
