@@ -99,8 +99,6 @@ def prior_profit_total(partner_id: int) -> Decimal:
 
 def save_prior_profit(data: dict, entry: PartnerPriorProfit | None = None) -> PartnerPriorProfit:
     """Add or correct one pre-TradeOps profit line of a partner."""
-    if data["period_end"] >= date.today():
-        raise BusinessRuleError("يجب أن تنتهي فترة الأرباح السابقة قبل اليوم.")
     start = data.get("period_start")
     if start and start > data["period_end"]:
         raise BusinessRuleError("بداية الفترة يجب أن تسبق نهايتها.")
@@ -154,8 +152,6 @@ def serialize_opening(opening: ProfitOpening | None) -> dict:
 def save_opening(data: dict, *, update: bool = False) -> ProfitOpening:
     """Create or correct the partners' starting point: each partner's OWN profit and withdrawals
     before TradeOps (no general total, no percentages). Only before any profit period is closed."""
-    if data["as_of"] >= date.today():
-        raise BusinessRuleError("يجب أن يكون تاريخ الأرباح السابقة قبل اليوم.")
     if ProfitSettlement.objects.exists():
         raise BusinessRuleError("لا يمكن تعديل رصيد البداية بعد إقفال فترة أرباح.")
 
@@ -208,10 +204,10 @@ def current_preview() -> dict:
     return preview_settlement(max(date.today(), current_period_start()), check_shares=False)
 
 
-def preview_settlement(end: date, *, check_shares: bool = True) -> dict:
-    start = current_period_start()
+def preview_settlement(end: date, *, check_shares: bool = True, start: date | None = None) -> dict:
+    start = start or current_period_start()
     if end < start:
-        raise BusinessRuleError(f"الفترة تبدأ من {start}. اختر تاريخ نهاية بعد هذا التاريخ.")
+        raise BusinessRuleError(f"تاريخ النهاية ({end}) يسبق تاريخ البداية ({start}).")
     net = finance.totals(start, end)["net_profit"]
     partners = list(Partner.objects.filter(is_active=True).order_by("id"))
     total_percent = sum((p.share_percent for p in partners), ZERO)
@@ -231,12 +227,10 @@ def preview_settlement(end: date, *, check_shares: bool = True) -> dict:
 
 
 @transaction.atomic
-def settle(end: date, note: str = "") -> ProfitSettlement:
-    """Close the period: split the profit between the active partners. One click, never automatic."""
-    if end >= date.today():
-        # Today is still open: entries made later today must land in the NEXT period.
-        raise BusinessRuleError("يجب أن تنتهي الفترة قبل اليوم (اختر تاريخ أمس أو أقدم).")
-    data = preview_settlement(end)
+def settle(end: date, note: str = "", start: date | None = None) -> ProfitSettlement:
+    """Close the period: split the profit between the active partners. One click, never automatic.
+    Any start/end dates are accepted (the start defaults to the day after the last close)."""
+    data = preview_settlement(end, start=start)
     if not data["lines"]:
         raise BusinessRuleError("لا يوجد شركاء فعّالون.")
     settlement = ProfitSettlement.objects.create(

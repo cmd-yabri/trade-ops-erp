@@ -110,8 +110,8 @@ export const moduleService = {
   addWithdrawal: (data: MoneyInput & { partner: number; note?: string }) =>
     post<unknown>("/api/partners/withdrawals/", data),
   deleteWithdrawal: (id: number) => del(`/api/partners/withdrawals/${id}/`),
-  previewSettlement: (end?: string) => get<SettlementPreview>("/api/partners/settlement/preview/", { end }),
-  settle: (data: { end?: string; note?: string }) => post<{ id: number }>("/api/partners/settlements/", data),
+  previewSettlement: (end?: string, start?: string) => get<SettlementPreview>("/api/partners/settlement/preview/", { end, start }),
+  settle: (data: { start?: string; end?: string; note?: string }) => post<{ id: number }>("/api/partners/settlements/", data),
   getSettlements: () => get<Settlement[]>("/api/partners/settlements/"),
   undoSettlement: (id: number) => del(`/api/partners/settlements/${id}/`),
 

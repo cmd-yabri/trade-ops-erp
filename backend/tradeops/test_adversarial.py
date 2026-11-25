@@ -340,9 +340,8 @@ class Probe(Base):
         self.client.post(f"/api/orders/sales/{o}/finalize/")
         backdate(o, days=10)
         today = date.today()
-        # cannot close a period that has not ended
-        self.must_reject("post", "/api/partners/settlements/", {"end": today.isoformat()})
-        self.must_reject("post", "/api/partners/settlements/", {"end": (today + timedelta(days=3)).isoformat()})
+        # an end date before the start date is still rejected; any real range is allowed
+        self.must_reject("post", "/api/partners/settlements/", {"start": today.isoformat(), "end": (today - timedelta(days=3)).isoformat()})
         res = self.hit("post", "/api/partners/settlements/", {"end": (today - timedelta(days=5)).isoformat()})
         self.assertEqual(res.status_code, 201, res.content)
         # nothing may rewrite the closed days

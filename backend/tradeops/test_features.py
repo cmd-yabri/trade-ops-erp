@@ -433,7 +433,8 @@ class PartnerTests(Base):
         a = self.partner("A", "100")
         url = "/api/partners/prior-profits/"
         today = date.today().isoformat()
-        self.assertEqual(self.client.post(url, {"partner": a, "period_end": today, "amount": "10"}, format="json").status_code, 400)
+        # any date is accepted now, including today
+        self.assertEqual(self.client.post(url, {"partner": a, "period_end": today, "amount": "10"}, format="json").status_code, 201)
         self.assertEqual(self.client.post(url, {"partner": a, "period_end": "2026-01-31", "amount": "0"}, format="json").status_code, 400)
         self.assertEqual(self.client.post(url, {
             "partner": a, "period_start": "2026-02-01", "period_end": "2026-01-31", "amount": "10",
@@ -450,9 +451,6 @@ class PartnerTests(Base):
         }, format="json").status_code, 400)
         self.assertEqual(self.client.post("/api/partners/opening/", {
             **base, "lines": [{"partner": 999, "net_profit": "1"}],
-        }, format="json").status_code, 400)
-        self.assertEqual(self.client.post("/api/partners/opening/", {
-            **base, "as_of": date.today().isoformat(),
         }, format="json").status_code, 400)
 
         created = self.client.post("/api/partners/opening/", base, format="json")

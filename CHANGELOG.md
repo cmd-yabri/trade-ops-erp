@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2 (2026-11-14)
+
+- Partners, closing the month: all dates are open now. The close dialog has a start date and an end date with no limits (before, inside or after the period), and the preview updates as you change them. An end date before the start date is still refused. Closing through today or later warns first, because new entries on closed days are blocked.
+- Partners: the "before the program" dates (starting balance and previous-profit lines) accept any date, including today.
+
 ## 1.0.1 (2026-11-03)
 
 - ShamCash: every payment, expense, income, partner withdrawal, refund, account lump sum and opening-stock payment can now be "cash" or "ShamCash" (a switch row "طريقة الدفع" above the amount, shown while the money boxes module is on). ShamCash has its own USD and SYP balances next to the cash boxes, with its own statement, deposits, withdrawals and USD/SYP exchange. Everything already recorded stays cash.

@@ -204,10 +204,20 @@ def _end_date(request):
         raise serializers.ValidationError({"end": "تاريخ غير صالح."})
 
 
+def _start_date(request):
+    raw = request.query_params.get("start") or request.data.get("start")
+    if not raw:
+        return None
+    try:
+        return date.fromisoformat(str(raw))
+    except ValueError:
+        raise serializers.ValidationError({"start": "تاريخ غير صالح."})
+
+
 @api_view(["GET"])
 def settlement_preview(request):
     _guard(request)
-    data = services.preview_settlement(_end_date(request))
+    data = services.preview_settlement(_end_date(request), start=_start_date(request))
     return Response(data)
 
 
@@ -215,7 +225,7 @@ def settlement_preview(request):
 def settlement_list(request):
     _guard(request)
     if request.method == "POST":
-        settlement = services.settle(_end_date(request), request.data.get("note", ""))
+        settlement = services.settle(_end_date(request), request.data.get("note", ""), _start_date(request))
         return Response({"id": settlement.pk}, status=status.HTTP_201_CREATED)
     rows = ProfitSettlement.objects.prefetch_related("lines__partner").order_by("-period_end", "-id")
     return Response([

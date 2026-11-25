@@ -80,7 +80,7 @@ export default function Partners() {
   const [wDate, setWDate] = useState(todayLocal());
   const [closeOpen, setCloseOpen] = useState(false);
   const [endDate, setEndDate] = useState(todayLocal());
-  const [hasCompletedPeriodDays, setHasCompletedPeriodDays] = useState(true);
+  const [startDate, setStartDate] = useState("");
   const [preview, setPreview] = useState<SettlementPreview | null>(null);
   const [previewError, setPreviewError] = useState("");
   const [closeNote, setCloseNote] = useState("");
@@ -227,37 +227,39 @@ export default function Partners() {
     }
   };
 
-  const loadPreview = async (end: string) => {
+  const loadPreview = async (end: string, start: string = startDate) => {
     setPreview(null);
     setPreviewError("");
-    const earliestEnd = overview?.period_start;
-    if (!earliestEnd || earliestEnd > yesterday() || end < earliestEnd || end > yesterday()) return;
+    if (!end || !start) return;
     try {
-      setPreview(await moduleService.previewSettlement(end));
+      setPreview(await moduleService.previewSettlement(end, start));
     } catch (error) {
       setPreviewError(getErrorMessage(error, "تعذر حساب التوزيع"));
     }
   };
 
   const openClose = () => {
-    const latestEnd = yesterday();
-    const hasCompletedDays = !!overview?.period_start && overview.period_start <= latestEnd;
-    setHasCompletedPeriodDays(hasCompletedDays);
-    setEndDate(hasCompletedDays ? latestEnd : "");
+    const defaultStart = overview?.period_start ?? yesterday();
+    const defaultEnd = defaultStart <= yesterday() ? yesterday() : defaultStart;
+    setStartDate(defaultStart);
+    setEndDate(defaultEnd);
     setCloseNote("");
     setPreview(null);
     setPreviewError("");
     setCloseOpen(true);
-    if (hasCompletedDays) loadPreview(latestEnd);
+    loadPreview(defaultEnd, defaultStart);
   };
 
   const handleClose = async () => {
-    if (!hasCompletedPeriodDays || !preview) return;
+    if (!preview) return;
+    const lockNote = endDate >= todayLocal()
+      ? " تنبيه: الإقفال حتى اليوم أو بعده يمنع إضافة أي حركة بهذه التواريخ بعد الإقفال."
+      : "";
     if (!await confirmMoneyAction(
-      `إقفال الفترة حتى ${endDate} وتوزيع صافي ربح ${formatMoney(preview.net_profit)} على الشركاء؟`,
+      `إقفال الفترة من ${startDate} حتى ${endDate} وتوزيع صافي ربح ${formatMoney(preview.net_profit)} على الشركاء؟${lockNote}`,
     )) return;
     try {
-      await settle.mutateAsync({ end: endDate, note: closeNote });
+      await settle.mutateAsync({ start: startDate, end: endDate, note: closeNote });
       toast({ title: "تم إقفال الفترة", description: "وُزّعت الأرباح على الشركاء وبدأت فترة جديدة من الصفر." });
       setCloseOpen(false);
     } catch (error) {
@@ -423,7 +425,7 @@ export default function Partners() {
             </p>
             <div className="space-y-2">
               <Label>الأرباح حتى تاريخ</Label>
-              <Input type="date" max={yesterday()} value={openingDate} onChange={(e) => setOpeningDate(e.target.value)} />
+              <Input type="date" value={openingDate} onChange={(e) => setOpeningDate(e.target.value)} />
             </div>
             <div className="space-y-3">
               {openingLines.map((line, index) => (
@@ -537,22 +539,24 @@ export default function Partners() {
         <DialogContent className="max-w-2xl">
           <DialogHeader><DialogTitle>إقفال الفترة وتوزيع الأرباح</DialogTitle></DialogHeader>
           <div className="space-y-4 py-2">
-            <div className="space-y-2">
-              <Label>تاريخ نهاية الفترة (حتى أمس كحد أقصى)</Label>
-              <Input
-                type="date"
-                min={overview?.period_start}
-                max={yesterday()}
-                value={endDate}
-                disabled={!hasCompletedPeriodDays}
-                onChange={(e) => { setEndDate(e.target.value); loadPreview(e.target.value); }}
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>تاريخ بداية الفترة</Label>
+                <Input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => { setStartDate(e.target.value); loadPreview(endDate, e.target.value); }}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>تاريخ نهاية الفترة</Label>
+                <Input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => { setEndDate(e.target.value); loadPreview(e.target.value, startDate); }}
+                />
+              </div>
             </div>
-            {!hasCompletedPeriodDays && (
-              <p className="text-sm text-muted-foreground">
-                لا توجد أيام مكتملة في الفترة الحالية بعد. يمكنك إقفالها غداً بعد انتهاء اليوم.
-              </p>
-            )}
             {previewError && <p className="text-sm text-destructive">{previewError}</p>}
             {preview && (
               <div className="space-y-3">
@@ -590,7 +594,7 @@ export default function Partners() {
               variant="brand"
               className="w-full"
               onClick={handleClose}
-              disabled={settle.isPending || !hasCompletedPeriodDays || !preview}
+              disabled={settle.isPending || !preview}
             >
               {settle.isPending && <Loader2 className="w-4 h-4 animate-spin ml-2" />}
               إقفال وتوزيع
@@ -667,11 +671,11 @@ export default function Partners() {
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <Label className="text-xs">من (اختياري)</Label>
-                    <Input type="date" max={yesterday()} value={priorForm.period_start} onChange={(e) => setPriorForm({ ...priorForm, period_start: e.target.value })} />
+                    <Input type="date" value={priorForm.period_start} onChange={(e) => setPriorForm({ ...priorForm, period_start: e.target.value })} />
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs">إلى</Label>
-                    <Input type="date" max={yesterday()} value={priorForm.period_end} onChange={(e) => setPriorForm({ ...priorForm, period_end: e.target.value })} />
+                    <Input type="date" value={priorForm.period_end} onChange={(e) => setPriorForm({ ...priorForm, period_end: e.target.value })} />
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs">ربح الشريك في الفترة ($، سالب = خسارة)</Label>
