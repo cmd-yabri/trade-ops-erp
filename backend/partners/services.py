@@ -38,7 +38,14 @@ def assert_period_open(day, what: str = "هذا التاريخ") -> None:
     The owner can undo the last close first."""
     from user.models import FeatureSettings  # noqa: PLC0415
 
-    if day is None or not FeatureSettings.current().partners:
+    if day is None:
+        return
+    features = FeatureSettings.current()
+    if features.accounting:  # a closed fiscal year is final too (bookkeeping app)
+        from bookkeeping.views import assert_year_open  # noqa: PLC0415
+
+        assert_year_open(day)
+    if not features.partners:
         return
     last = last_settlement()
     if last is not None and day <= last.period_end:

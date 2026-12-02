@@ -90,6 +90,8 @@ class FeatureSettings(models.Model):
     whatsapp = models.BooleanField(default=False)
     # ShamCash wallet next to the cash boxes (only meaningful with money_boxes)
     shamcash = models.BooleanField(default=False)
+    # Chart of accounts, journal, trial balance and fiscal years (double-entry books derived from the documents)
+    accounting = models.BooleanField(default=False)
 
     # Country code used to complete local phone numbers (0980... -> 963980...).
     whatsapp_country_code = models.CharField(max_length=5, default="963")
@@ -99,7 +101,7 @@ class FeatureSettings(models.Model):
     # Tell the group about every sale as it is finalized.
     whatsapp_notify_sales = models.BooleanField(default=False)
 
-    FLAGS = ("branches", "cars", "money_boxes", "accounts", "partners", "whatsapp", "shamcash")
+    FLAGS = ("branches", "cars", "money_boxes", "accounts", "partners", "whatsapp", "shamcash", "accounting")
 
     class Meta:
         db_table = "feature_settings"

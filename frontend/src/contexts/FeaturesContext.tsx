@@ -12,6 +12,7 @@ const NONE: Features = {
   partners: false,
   whatsapp: false,
   shamcash: false,
+  accounting: false,
   whatsapp_country_code: "963",
   whatsapp_group_jid: "",
   whatsapp_group_name: "",

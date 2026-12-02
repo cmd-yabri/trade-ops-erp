@@ -17,7 +17,8 @@ import {
   Users,
   Building2,
   ClipboardList,
-  ShoppingBasket
+  ShoppingBasket,
+  Scale
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -45,6 +46,7 @@ const navItems: NavItem[] = [
   { path: '/inventory', label: 'المخزون', icon: Package },
   { path: '/cashboxes', label: 'الصناديق', icon: Wallet, feature: 'money_boxes', adminOnly: true },
   { path: '/accounts', label: 'حسابات الجملة', icon: BookUser, feature: 'accounts' },
+  { path: '/accounting', label: 'المحاسبة', icon: Scale, feature: 'accounting', adminOnly: true },
   { path: '/partners', label: 'الشركاء', icon: Users, feature: 'partners', adminOnly: true },
   { path: '/cars', label: 'السيارات', icon: Truck, feature: 'cars' },
   { path: '/settings', label: 'الإعدادات', icon: SettingsIcon },

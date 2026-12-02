@@ -10,6 +10,7 @@ import Login from "@/pages/Login";
 import Signup from "@/pages/Signup";
 import Dashboard from "@/pages/Dashboard";
 import POS from "@/pages/POS";
+import Accounting from "@/pages/Accounting";
 import PurchaseOrders from "@/pages/PurchaseOrders";
 import SalesOrders from "@/pages/SalesOrders";
 import Financials from "@/pages/Financials";
@@ -58,6 +59,14 @@ const AppRoutes = () => {
         element={
           <MainLayout onLogout={logout}>
             <Dashboard />
+          </MainLayout>
+        }
+      />
+      <Route
+        path="/accounting"
+        element={
+          <MainLayout onLogout={logout}>
+            <Accounting />
           </MainLayout>
         }
       />

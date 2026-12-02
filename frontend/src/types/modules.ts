@@ -5,7 +5,7 @@ export type Currency = "USD" | "SYP";
 export type PayMethod = "CASH" | "SHAMCASH";
 
 /** The optional modules that are switched on / off. */
-export type FeatureFlag = "branches" | "cars" | "money_boxes" | "accounts" | "partners" | "whatsapp" | "shamcash";
+export type FeatureFlag = "branches" | "cars" | "money_boxes" | "accounts" | "partners" | "whatsapp" | "shamcash" | "accounting";
 
 export interface Features {
   branches: boolean;
@@ -15,6 +15,7 @@ export interface Features {
   partners: boolean;
   whatsapp: boolean;
   shamcash: boolean;
+  accounting: boolean;
   whatsapp_country_code: string;
   /** the WhatsApp group that gets reports (…@g.us) and its name */
   whatsapp_group_jid: string;

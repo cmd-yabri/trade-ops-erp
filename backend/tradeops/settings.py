@@ -115,6 +115,7 @@ INSTALLED_APPS = [
     "invoice",
     "reports",
     "audit",
+    "bookkeeping",
 ]
 
 MIDDLEWARE = [
