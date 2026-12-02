@@ -1,5 +1,6 @@
 """Backups of the SQLite database (offline, no cloud)."""
 import logging
+import re
 import sqlite3
 from datetime import datetime
 from pathlib import Path
@@ -72,10 +73,37 @@ def make_backup(request):
     return Response({"path": str(path)}, status=status.HTTP_201_CREATED)
 
 
+PRINT_PAPERS = ("A4", "A5", "LETTER", "RECEIPT")
+PRINT_FONTS = ("small", "medium", "large")
+MAX_LOGO_CHARS = 700_000  # the browser shrinks the picture first; this only stops absurd uploads
+
+
 class CompanyProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = CompanyProfile
-        fields = ["name", "phone", "phone2", "address"]
+        fields = ["name", "phone", "phone2", "address",
+                  "print_logo", "print_paper", "print_accent", "print_font", "print_footer"]
+
+    def validate_print_logo(self, value):
+        if value and (not re.fullmatch(r"data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+", value)
+                      or len(value) > MAX_LOGO_CHARS):
+            raise serializers.ValidationError("الشعار يجب أن يكون صورة PNG أو JPEG بحجم صغير.")
+        return value
+
+    def validate_print_paper(self, value):
+        if value not in PRINT_PAPERS:
+            raise serializers.ValidationError("مقاس الورق غير معروف.")
+        return value
+
+    def validate_print_font(self, value):
+        if value not in PRINT_FONTS:
+            raise serializers.ValidationError("حجم الخط غير معروف.")
+        return value
+
+    def validate_print_accent(self, value):
+        if value and not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+            raise serializers.ValidationError("اللون يجب أن يكون بصيغة #rrggbb.")
+        return value
 
 
 @api_view(["GET", "PUT"])

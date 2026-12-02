@@ -31,6 +31,7 @@ import { Link } from "react-router-dom";
 import { useEffect } from "react";
 import apiClient from "@/lib/apiClient";
 import { FeaturesPanel } from "@/components/settings/FeaturesPanel";
+import { PrintOptionsPanel } from "@/components/settings/PrintOptionsPanel";
 import { NuqtaBanner } from "@/components/NuqtaBrand";
 
 const emptyForm = {
@@ -195,7 +196,8 @@ export default function Settings() {
             variant="brand"
             disabled={updateCompany.isPending}
             onClick={() =>
-              updateCompany.mutate(companyForm, {
+              updateCompany.mutate(
+                { name: companyForm.name, phone: companyForm.phone, phone2: companyForm.phone2, address: companyForm.address }, {
                 onSuccess: () => toast({ title: "تم الحفظ", description: "تم حفظ بيانات الشركة." }),
                 onError: fail,
               })
@@ -207,6 +209,8 @@ export default function Settings() {
           <p className="text-sm text-muted-foreground">يمكن للمدير فقط تعديل هذه البيانات.</p>
         )}
       </section>
+
+      {isAdmin && <PrintOptionsPanel />}
 
       <form className="bg-card border border-border rounded-xl p-6 space-y-4"
         onSubmit={(e) => { e.preventDefault(); if (passwords.old && passwords.next) handleChangePassword(); }}>

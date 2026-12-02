@@ -45,6 +45,12 @@ class CompanyProfile(models.Model):
     phone = models.CharField(max_length=100, blank=True)
     phone2 = models.CharField(max_length=100, blank=True)
     address = models.CharField(max_length=300, blank=True)
+    # Printed-document look (Settings -> Print options)
+    print_logo = models.TextField(blank=True)  # small PNG/JPEG as a data: URI, shown at the top of PDFs
+    print_paper = models.CharField(max_length=10, default="A4")  # A4, A5, LETTER or RECEIPT (80 mm roll)
+    print_accent = models.CharField(max_length=7, blank=True)  # "#rrggbb", empty = each document's own colour
+    print_font = models.CharField(max_length=10, default="medium")  # small, medium or large
+    print_footer = models.CharField(max_length=300, blank=True)  # thank-you / terms line at the bottom
 
     class Meta:
         db_table = "company_profile"

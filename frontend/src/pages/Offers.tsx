@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SimpleSelect } from "@/components/SimpleSelect";
+import { rowEnter } from "@/lib/rowEnter";
 import { ProductPicker } from "@/components/ProductPicker";
 import { QuantityInput } from "@/components/QuantityInput";
 import { TablePagination } from "@/components/TablePagination";
@@ -43,7 +44,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Offer, OfferInput, OfferJobType } from "@/services/offerService";
 import { getErrorMessage } from "@/lib/errors";
 import { offerMessage } from "@/lib/messages";
-import { companyHeaderHtml, escapeHtml, printBaseCss } from "@/lib/print";
+import { companyHeaderHtml, escapeHtml, printBaseCss, printFooterHtml, printThemeCss } from "@/lib/print";
 import { confirmAction, confirmMoneyAction } from "@/lib/confirmMoneyAction";
 import { cn, formatMoney, formatQty, todayLocal } from "@/lib/utils";
 
@@ -61,7 +62,7 @@ const emptyForm = {
   discount: "0",
   valid_until: "",
   notes: "",
-  items: [] as { product: number; quantity: number; unit_price: string }[],
+  items: [{ product: 0, quantity: 1, unit_price: "0" }] as { product: number; quantity: number; unit_price: string }[],
   jobs: [] as { job_type: OfferJobType; contractor_name: string; cost_to_company: string; charge_to_client: string }[],
 };
 
@@ -224,7 +225,7 @@ export default function Offers() {
       const { sales_order } = await acceptOffer.mutateAsync(acceptTarget.id);
       toast({
         title: "تم قبول العرض",
-        description: `أُنشئ أمر البيع SO-${sales_order.id} (قيد المعالجة). أنهِه من صفحة أوامر البيع عند التسليم.`,
+        description: `أُنشئ أمر البيع SO-${sales_order.id} (قيد المعالجة). أنهِه من صفحة المبيعات عند التسليم.`,
       });
       setAcceptTarget(null);
       setDetail(null);
@@ -281,7 +282,8 @@ export default function Offers() {
         .print-buttons { text-align: center; margin-top: 32px; padding-top: 16px; border-top: 2px solid #ddd; }
         button { padding: 10px 20px; margin: 5px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
         .btn-print { background: #2563eb; color: #fff; } .btn-close { background: #6b7280; color: #fff; }
-      </style></head><body>
+      ${printThemeCss(company)}
+</style></head><body>
         <div class="header">
           <div><h1>عرض سعر</h1><p>رقم العرض: OF-${offer.id}</p>
             ${offer.valid_until ? `<p>ساري حتى: ${offer.valid_until}</p>` : ""}</div>
@@ -299,7 +301,8 @@ export default function Offers() {
           <p class="total-row">الإجمالي: ${formatMoney(offer.grand_total)}</p>
         </div>
         ${offer.notes ? `<div class="note">${escapeHtml(offer.notes)}</div>` : ""}
-        <div class="print-buttons">
+        ${printFooterHtml(company)}
+<div class="print-buttons">
           <button class="btn-print" onclick="window.print()">طباعة / حفظ PDF</button>
           <button class="btn-close" onclick="window.pywebview ? window.pywebview.api.close() : window.close()">إغلاق</button>
         </div>
@@ -562,7 +565,12 @@ export default function Offers() {
                 form.items.map((item, index) => {
                   const p = products.find((x) => x.id === item.product);
                   return (
-                    <div key={index} className="flex items-end gap-3 p-3 bg-muted rounded-lg">
+                    <div key={index} data-item-row className="flex items-end gap-3 p-3 bg-muted rounded-lg"
+                      onKeyDown={(e) =>
+                        rowEnter(e, index === form.items.length - 1 && item.product > 0, () =>
+                          setForm({ ...form, items: [...form.items, { product: 0, quantity: 1, unit_price: "0" }] }),
+                        )
+                      }>
                       <div className="flex-1 space-y-1">
                         <Label className="text-xs">المنتج</Label>
                         <ProductPicker

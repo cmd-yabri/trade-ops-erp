@@ -11,3 +11,14 @@ Format: date, phase, what changed, files, tests.
   - Plus Settings showed "TradeOps v2.0.0" -> "TradeOps Plus v2.0.0".
 - Plus README: installer path `%LOCALAPPDATA%\Programs\TradeOps Plus`, registry `HKCU\Software\TradeOpsPlus`.
 - Also committed pending small fixes: tailwind config ESM import, main.py log line uses APP_TITLE.
+
+## Phase 1: quick wins (2026-12-02), plain TradeOps first
+- Renames: sidebar and page titles «أوامر البيع» -> «مبيعات», «أوامر الشراء» -> «مشتريات»; create buttons on both pages are now just «إنشاء» (sales dialog title «إنشاء عملية بيع»). Purchases header lost a stray `pt-6` so both pages line up. Descriptive texts (Offers, Financials, Features) follow the new names.
+  - Note: the exact text «إضافة مشروع» does not exist in the UI; the closest was the purchases button «إضافة أمر شراء», now «إنشاء». Confirm with Feras if he meant something else.
+- Quick account: new `components/QuickAccountDialog.tsx`. In the sales form «حساب عميل جديد» and in the purchase form «حساب مورد جديد» create a wholesale account in a small dialog and select it immediately (needs the "Wholesale accounts" module, as before).
+- Item rows: sales and offers forms open with one empty row (purchases already did). Enter in a row's quantity/price box adds the next row and opens its product picker (`lib/rowEnter.ts`); ignored for the search box and for rows without a product.
+- Print options: `CompanyProfile` got `print_logo` (data URI, PNG/JPEG/WebP, <= 700k chars, shrunk in the browser to 360x180), `print_paper` (A4, A5, LETTER, RECEIPT 80 mm), `print_accent` (#rrggbb), `print_font` (small/medium/large), `print_footer`. Migration `user/0010_print_options`. Validation in `CompanyProfileSerializer`. New Settings panel `PrintOptionsPanel` (admin only) with live preview. `lib/print.ts` gained `printThemeCss` and `printFooterHtml`; logo goes into `companyHeaderHtml`; sales, purchase and offer PDFs all use them.
+- Settings company save now sends only the 4 company fields (no stale print options).
+- Tests: `tradeops/test_print_options.py` (4 tests). Full suite 233 OK, tsc clean, eslint 0 errors.
+- Verified in Edge against a throwaway data dir: one row at open, quick-add client selects it, Enter adds a row and opens the picker, logo upload + colour + footer saved and shown in the preview.
+- Not done yet in Phase 1: user guide text for the renames, receipts printed on a real 80 mm printer.

@@ -36,9 +36,9 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { path: '/dashboard', label: 'لوحة التحكم', icon: LayoutDashboard },
-  { path: '/purchase-orders', label: 'أوامر الشراء', icon: ShoppingCart },
+  { path: '/purchase-orders', label: 'مشتريات', icon: ShoppingCart },
   { path: '/offers', label: 'عروض الأسعار', icon: ClipboardList },
-  { path: '/sales-orders', label: 'أوامر البيع', icon: FileText },
+  { path: '/sales-orders', label: 'مبيعات', icon: FileText },
   { path: '/financials', label: 'المالية', icon: DollarSign },
   { path: '/inventory', label: 'المخزون', icon: Package },
   { path: '/cashboxes', label: 'الصناديق', icon: Wallet, feature: 'money_boxes', adminOnly: true },

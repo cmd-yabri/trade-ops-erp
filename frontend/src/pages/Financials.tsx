@@ -447,7 +447,7 @@ export default function Financials() {
           { label: "قبضنا من العملاء", hint: "في هذه الفترة", value: summary?.cash_received, tone: "text-emerald-600" },
           { label: "دفعنا للموردين", hint: "في هذه الفترة", value: summary?.supplier_payments, tone: "text-red-600" },
           { label: "ديون لنا عند العملاء", hint: "المتبقي على طلبات البيع حتى اليوم", value: summary?.receivables, tone: "text-amber-600" },
-          { label: "ديون علينا للموردين", hint: "المتبقي على أوامر الشراء حتى اليوم", value: summary?.payables, tone: "text-blue-600" },
+          { label: "ديون علينا للموردين", hint: "المتبقي على المشتريات حتى اليوم", value: summary?.payables, tone: "text-blue-600" },
         ].map((card) => (
           <div key={card.label} className="bg-card border border-border rounded-xl p-5">
             <p className="text-sm text-muted-foreground">{card.label}</p>

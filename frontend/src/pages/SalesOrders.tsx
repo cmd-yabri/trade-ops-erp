@@ -13,6 +13,8 @@ import {
   History,
 } from "lucide-react";
 import { ReturnDialog } from "@/components/ReturnDialog";
+import { rowEnter } from "@/lib/rowEnter";
+import { QuickAccountDialog } from "@/components/QuickAccountDialog";
 import { EditLogDialog } from "@/components/EditLogDialog";
 import { useDeleteSalesReturn, useSalesReturn } from "@/hooks/useHistory";
 import { ReturnRequest } from "@/types/history";
@@ -64,7 +66,7 @@ import { salesOrderMessage } from "@/lib/messages";
 import { MoneyInput } from "@/types/modules";
 import { PaymentDialog } from "@/components/PaymentDialog";
 import { useCompany } from "@/hooks/useCompany";
-import { companyHeaderHtml, escapeHtml, printBaseCss } from "@/lib/print";
+import { companyHeaderHtml, escapeHtml, printBaseCss, printFooterHtml, printThemeCss } from "@/lib/print";
 import { confirmMoneyAction } from "@/lib/confirmMoneyAction";
 
 export default function SalesOrders() {
@@ -103,7 +105,7 @@ export default function SalesOrders() {
     client_phone: "",
     client_address: "",
     // source: "" = the order's place, else "branch:ID" / "car:ID" for this line only
-    items: [] as { product: number; quantity: number; unit_price: string; source: string }[],
+    items: [{ product: 0, quantity: 1, unit_price: "0", source: "" }] as { product: number; quantity: number; unit_price: string; source: string }[],
     freelance_jobs: [] as {
       job_type: JobTypeEnum;
       contractor_name: string;
@@ -580,7 +582,8 @@ export default function SalesOrders() {
               background-color: #6b7280; 
               color: white; 
             }
-          </style>
+          ${printThemeCss(company)}
+</style>
         </head>
         <body>
           <div class="header">
@@ -615,7 +618,8 @@ export default function SalesOrders() {
               : ""}
             ${paymentsHtml}
           </div>
-          <div class="print-buttons">
+          ${printFooterHtml(company)}
+<div class="print-buttons">
             <button class="btn-print" onclick="window.print()">طباعة / حفظ PDF</button>
             <button class="btn-close" onclick="window.pywebview ? window.pywebview.api.close() : window.close()">إغلاق</button>
           </div>
@@ -639,10 +643,10 @@ export default function SalesOrders() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl lg:text-3xl font-bold text-foreground">
-            أوامر البيع
+            مبيعات
           </h1>
           <p className="text-muted-foreground mt-1">
-            جاري تحميل أوامر البيع...
+            جاري تحميل المبيعات...
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -680,7 +684,7 @@ export default function SalesOrders() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl lg:text-3xl font-bold text-foreground">
-            أوامر البيع
+            مبيعات
           </h1>
           <p className="text-muted-foreground mt-1">
             إدارة طلبات العملاء وفواتير البيع
@@ -703,7 +707,7 @@ export default function SalesOrders() {
               onClick={handleOpenCreateDialog}
             >
               <Plus className="w-4 h-4" />
-              إنشاء أمر بيع
+              إنشاء
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -711,7 +715,7 @@ export default function SalesOrders() {
               <DialogTitle>
                 {selectedOrder
                   ? `تعديل أمر بيع - SO-${selectedOrder.id}`
-                  : "إنشاء أمر بيع"}
+                  : "إنشاء عملية بيع"}
               </DialogTitle>
             </DialogHeader>
             <div className="space-y-6 py-4">
@@ -749,6 +753,19 @@ export default function SalesOrders() {
                             .filter((a) => a.is_customer && a.is_active)
                             .map((a) => ({ value: String(a.id), label: a.name })),
                         ]}
+                      />
+                      <QuickAccountDialog
+                        kind="customer"
+                        disabled={!!selectedOrder?.is_finalized && !isAdmin}
+                        onCreated={(acc) =>
+                          setNewOrder((o) => ({
+                            ...o,
+                            account: String(acc.id),
+                            client_name: acc.name,
+                            client_phone: acc.phone || o.client_phone,
+                            client_address: acc.address || o.client_address,
+                          }))
+                        }
                       />
                     </div>
                   )}
@@ -843,7 +860,8 @@ export default function SalesOrders() {
                   </div>
                 ) : (
                   newOrder.items.map((item, index) => (
-                    <div key={index} className="p-3 bg-muted rounded-lg space-y-1">
+                    <div key={index} data-item-row className="p-3 bg-muted rounded-lg space-y-1"
+                      onKeyDown={(e) => rowEnter(e, index === newOrder.items.length - 1 && item.product > 0, addItem)}>
                     <div className="flex items-end gap-3">
                       <div className="flex-1 space-y-1">
                         <Label className="text-xs">المنتج</Label>

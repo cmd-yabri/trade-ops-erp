@@ -14,6 +14,8 @@ import {
   XCircle,
   Truck,
 } from "lucide-react";
+import { rowEnter } from "@/lib/rowEnter";
+import { QuickAccountDialog } from "@/components/QuickAccountDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -61,7 +63,7 @@ import { QuantityInput } from "@/components/QuantityInput";
 import { formatDate, formatMoney, formatQty } from "@/lib/utils";
 import { PaymentBadge } from "@/components/PaymentBadge";
 import { useCompany } from "@/hooks/useCompany";
-import { companyHeaderHtml, escapeHtml, printBaseCss } from "@/lib/print";
+import { companyHeaderHtml, escapeHtml, printBaseCss, printFooterHtml, printThemeCss } from "@/lib/print";
 import { todayLocal, round2 } from "@/lib/utils";
 import { PaymentDialog } from "@/components/PaymentDialog";
 import { SimpleSelect } from "@/components/SimpleSelect";
@@ -392,7 +394,8 @@ export default function PurchaseOrders() {
               background-color: #6b7280; 
               color: white; 
             }
-          </style>
+          ${printThemeCss(company)}
+</style>
         </head>
         <body>
           <div class="header">
@@ -423,7 +426,8 @@ export default function PurchaseOrders() {
             )}</p>
             ${paymentsHtml}
           </div>
-          <div class="print-buttons">
+          ${printFooterHtml(company)}
+<div class="print-buttons">
             <button class="btn-print" onclick="window.print()">طباعة / حفظ PDF</button>
             <button class="btn-close" onclick="window.pywebview ? window.pywebview.api.close() : window.close()">إغلاق</button>
           </div>
@@ -524,10 +528,10 @@ export default function PurchaseOrders() {
   return (
     <div className="space-y-6" dir="rtl">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl lg:text-3xl font-bold text-foreground">
-            أوامر الشراء
+            مشتريات
           </h1>
           <p className="text-muted-foreground mt-1">
             إدارة المشتريات والمدفوعات
@@ -543,7 +547,7 @@ export default function PurchaseOrders() {
         >
           <DialogTrigger asChild>
             <Button variant="brand" className="gap-2">
-              <Plus className="w-4 h-4" /> إضافة أمر شراء
+              <Plus className="w-4 h-4" /> إنشاء
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -581,6 +585,10 @@ export default function PurchaseOrders() {
                           .filter((a) => a.is_supplier && a.is_active)
                           .map((a) => ({ value: String(a.id), label: a.name })),
                       ]}
+                    />
+                    <QuickAccountDialog
+                      kind="supplier"
+                      onCreated={(acc) => setNewOrder((o) => ({ ...o, account: String(acc.id), supplier: acc.name }))}
                     />
                   </div>
                 )}
@@ -661,7 +669,13 @@ export default function PurchaseOrders() {
               {newOrder.items.map((item, index) => (
                 <div
                   key={index}
+                  data-item-row
                   className="relative space-y-2 p-3 bg-muted/50 rounded-lg border group"
+                  onKeyDown={(e) =>
+                    rowEnter(e, index === newOrder.items.length - 1 && item.product > 0, () =>
+                      setNewOrder({ ...newOrder, items: [...newOrder.items, { product: 0, quantity: 1, unit_cost: "" }] }),
+                    )
+                  }
                 >
                   {/* ADDED: Delete Item Button */}
                   {newOrder.items.length > 1 && (
