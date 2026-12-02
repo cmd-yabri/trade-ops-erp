@@ -2,6 +2,7 @@ import { History, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatDate, formatQty, formatUnitCost } from "@/lib/utils";
+import { lineQty } from "@/lib/packs";
 import { PurchaseOrder } from "@/types/api";
 
 interface PurchaseDetailsProps {
@@ -42,7 +43,7 @@ export function PurchaseDetails({ order, onClose, format, isAdmin, onDeleteRetur
                 {order.items.map((i) => (
                   <tr key={i.id} className="border-t border-border">
                     <td className="px-3 py-2">{i.product_name}</td>
-                    <td className="px-3">{formatQty(i.quantity)}</td>
+                    <td className="px-3">{i.pack_name ? lineQty(i) : formatQty(i.quantity)}</td>
                     <td className="px-3">{formatQty(i.received_quantity)}</td>
                     <td className="px-3">{Number(i.returned_quantity) > 0 ? formatQty(i.returned_quantity ?? 0) : "—"}</td>
                     <td className="px-3">{formatUnitCost(i.unit_cost)}</td>

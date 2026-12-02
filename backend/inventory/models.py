@@ -68,6 +68,30 @@ class Product(models.Model):
         return self.name
 
 
+class ProductUnit(models.Model):
+    """A bigger packing of a product (carton, box ...). Stock is always kept in the product's own unit
+    (`Product.unit`); a pack only says how many of those one pack holds, so a carton of 5 boxes of 10
+    small boxes of 5 pieces is the three packs: small box x5, box x50, carton x250."""
+
+    product = models.ForeignKey(Product, related_name="packs", on_delete=models.CASCADE)
+    name = models.CharField(max_length=60)
+    factor = models.DecimalField(max_digits=12, decimal_places=3, validators=[MinValueValidator(Decimal("0.001"))],
+                                 help_text="How many base units one pack holds")
+    price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True,
+                                validators=[MinValueValidator(ZERO)],
+                                help_text="Selling price of one pack (empty = base price x factor)")
+
+    class Meta:
+        ordering = ["factor", "id"]
+        constraints = [
+            models.UniqueConstraint(Lower("name"), "product", name="unique_pack_name_per_product"),
+            models.CheckConstraint(condition=models.Q(factor__gt=0), name="pack_factor_positive"),
+        ]
+
+    def __str__(self):
+        return f"{self.name} x{self.factor}"
+
+
 class OpeningStock(models.Model):
     """Stock entered with a new product: goods already owned, no supplier and no cash.
 

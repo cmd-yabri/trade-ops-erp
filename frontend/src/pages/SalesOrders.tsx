@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { ReturnDialog } from "@/components/ReturnDialog";
 import { rowEnter } from "@/lib/rowEnter";
+import { PackUnitSelect } from "@/components/PackUnitSelect";
+import { factorOf, formatPacks, lineQty, linePrice, loadPack, packQty, round, shownPrice, typePackPrice } from "@/lib/packs";
 import { QuickAccountDialog } from "@/components/QuickAccountDialog";
 import { EditLogDialog } from "@/components/EditLogDialog";
 import { useDeleteSalesReturn, useSalesReturn } from "@/hooks/useHistory";
@@ -105,7 +107,7 @@ export default function SalesOrders() {
     client_phone: "",
     client_address: "",
     // source: "" = the order's place, else "branch:ID" / "car:ID" for this line only
-    items: [{ product: 0, quantity: 1, unit_price: "0", source: "" }] as { product: number; quantity: number; unit_price: string; source: string }[],
+    items: [{ product: 0, quantity: 1, unit_price: "0", source: "" }] as { product: number; quantity: number; unit_price: string; source: string; pack_name?: string; pack_factor?: number | string; pack_price?: string }[],
     freelance_jobs: [] as {
       job_type: JobTypeEnum;
       contractor_name: string;
@@ -211,6 +213,9 @@ export default function SalesOrders() {
       updatedItems[index] = {
         ...updatedItems[index],
         product: product.id,
+        pack_name: "",
+        pack_factor: 1,
+        pack_price: undefined,
         // wholesale accounts get the wholesale price when the product has one
         unit_price:
           (selectedAccount && product.wholesale_price) || product.selling_price || product.unit_cost,
@@ -244,6 +249,7 @@ export default function SalesOrders() {
         quantity: item.quantity,
         unit_price: item.unit_price,
         source: item.car ? `car:${item.car}` : item.branch ? `branch:${item.branch}` : "",
+        ...loadPack(item),
       })),
       freelance_jobs: order.freelance_jobs.map((job) => ({
         job_type: job.job_type as JobTypeEnum,
@@ -348,6 +354,8 @@ export default function SalesOrders() {
             product: item.product,
             quantity: item.quantity,
             unit_price: item.unit_price,
+            pack_name: item.pack_name || "",
+            pack_factor: item.pack_name ? item.pack_factor : 1,
             branch: kind === "branch" ? Number(id) : null,
             car: kind === "car" ? Number(id) : null,
           };
@@ -482,10 +490,10 @@ export default function SalesOrders() {
           item.product_name
         }</td>
         <td style="padding: 8px; border-bottom: 1px solid #ddd; text-align: right;">${
-          item.quantity
+          escapeHtml(lineQty(item))
         }</td>
         <td style="padding: 8px; border-bottom: 1px solid #ddd; text-align: right;">${formatCurrency(
-          item.unit_price,
+          linePrice(item, item.unit_price),
         )}</td>
         <td style="padding: 8px; border-bottom: 1px solid #ddd; text-align: right;">${formatCurrency(
           item.total_price,
@@ -871,7 +879,7 @@ export default function SalesOrders() {
                           options={inventory.map((inv) => ({
                             id: inv.id,
                             name: inv.name,
-                            hint: `${formatQty(stockOf(inv, item.source))} ${inv.unit || ""} متوفر`,
+                            hint: `${formatPacks(stockOf(inv, item.source), inv.packs, inv.unit)} متوفر`,
                           }))}
                         />
                       </div>
@@ -890,25 +898,33 @@ export default function SalesOrders() {
                           />
                         </div>
                       )}
+                      <PackUnitSelect
+                        product={inventory.find((p) => p.id === item.product)}
+                        item={item}
+                        priceKey="unit_price"
+                        disabled={!!selectedOrder?.is_finalized && !isAdmin}
+                        onItem={(next) => {
+                          const updatedItems = [...newOrder.items];
+                          updatedItems[index] = next;
+                          setNewOrder({ ...newOrder, items: updatedItems });
+                        }}
+                      />
                       <div className="w-24 space-y-1">
                         <Label className="text-xs">الكمية</Label>
                         <QuantityInput
                           allowDecimal={!!inventory.find((p) => p.id === item.product)?.allow_decimal}
-                          value={item.quantity}
-                          onChange={(n) => updateItemQuantity(index, n)}
+                          value={packQty(item)}
+                          onChange={(n) => updateItemQuantity(index, round(n * factorOf(item), 3))}
                         />
                       </div>
                       <div className="w-28 space-y-1">
-                        <Label className="text-xs">سعر الوحدة</Label>
+                        <Label className="text-xs">{item.pack_name ? `سعر ${item.pack_name}` : "سعر الوحدة"}</Label>
                         <Input
                           type="number"
-                          value={item.unit_price}
+                          value={shownPrice(item, "unit_price")}
                           onChange={(e) => {
                             const updatedItems = [...newOrder.items];
-                            updatedItems[index] = {
-                              ...updatedItems[index],
-                              unit_price: e.target.value,
-                            };
+                            updatedItems[index] = typePackPrice(updatedItems[index], e.target.value, "unit_price");
                             setNewOrder({ ...newOrder, items: updatedItems });
                           }}
                           className="bg-background"
@@ -1344,7 +1360,7 @@ export default function SalesOrders() {
                       className="flex justify-between p-2 bg-muted rounded"
                     >
                       <span>
-                        {item.product_name} × {formatQty(item.quantity)}
+                        {item.product_name} × {item.pack_name ? lineQty(item) : formatQty(item.quantity)}
                         {(item.car_name || item.branch_name) && (
                           <span className="text-xs text-muted-foreground mr-2">
                             (من {item.car_name ? `سيارة ${item.car_name}` : item.branch_name})

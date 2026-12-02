@@ -97,6 +97,9 @@ class PurchaseOrderItem(models.Model):
         max_digits=14, decimal_places=4, validators=[MinValueValidator(ZERO)],
         help_text="Price on the supplier's invoice",
     )
+    # How the line was typed (e.g. 2 x "carton"); quantity and unit price stay per base unit.
+    pack_name = models.CharField(max_length=60, blank=True)
+    pack_factor = models.DecimalField(max_digits=12, decimal_places=3, default=1)
     # How much of the line has arrived (orders can be received in parts).
     received_quantity = models.DecimalField(max_digits=12, decimal_places=3, default=ZERO)
     # What one unit really cost: price minus its share of the discount plus its share of the

@@ -13,6 +13,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useProducts } from "@/hooks/useInventory";
 import { useSalesOrders } from "@/hooks/useSales";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
+import { ShoppingBasket } from "lucide-react";
 
 export default function Dashboard() {
   const { data: dashboardData, isLoading: dashboardLoading } = useDashboard();
@@ -113,13 +116,20 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl lg:text-3xl font-bold text-foreground">
-          لوحة التحكم
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          نظرة عامة على نشاطك التجاري
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl lg:text-3xl font-bold text-foreground">
+            لوحة التحكم
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            نظرة عامة على نشاطك التجاري
+          </p>
+        </div>
+        <Button asChild variant="brand" className="gap-2">
+          <Link to="/pos">
+            <ShoppingBasket className="w-4 h-4" /> نقطة البيع
+          </Link>
+        </Button>
       </div>
 
       {/* Stat Cards */}

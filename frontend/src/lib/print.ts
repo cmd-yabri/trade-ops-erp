@@ -68,3 +68,16 @@ export const printBaseCss = `
     .print-buttons { display: none !important; }
   }
 `;
+
+/** Opens printable HTML in the desktop app's print window, or a browser tab when run in a browser. */
+export const openPrintWindow = (html: string) => {
+  const w = window as unknown as { pywebview?: { api?: { open_print_window?: (h: string) => void } } };
+  if (w.pywebview?.api?.open_print_window) {
+    w.pywebview.api.open_print_window(html);
+    return;
+  }
+  const win = window.open("", "_blank");
+  if (!win) return;
+  win.document.write(html);
+  win.document.close();
+};

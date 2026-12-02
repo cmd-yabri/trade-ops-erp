@@ -4,6 +4,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from inventory.stock import check_quantity_for_product, default_branch
+from inventory.packs import validate_pack
 from tradeops.errors import BusinessRuleError, is_admin, require_feature
 from tradeops.fields import MoneyField, QuantityField
 
@@ -17,10 +18,11 @@ class OfferItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OfferItem
-        fields = ["id", "product", "product_name", "quantity", "unit_price", "total_price"]
+        fields = ["id", "product", "product_name", "quantity", "unit_price", "total_price", "pack_name", "pack_factor"]
 
     def validate(self, attrs):
         check_quantity_for_product(attrs["product"], attrs["quantity"])
+        validate_pack(attrs["product"], attrs)
         return attrs
 
 

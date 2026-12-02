@@ -11,6 +11,8 @@ export interface OfferItem {
   quantity: number;
   unit_price: string;
   total_price: number;
+  pack_name?: string;
+  pack_factor?: number | string;
 }
 
 export interface OfferJob {

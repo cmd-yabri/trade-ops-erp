@@ -16,7 +16,8 @@ import {
   BookUser,
   Users,
   Building2,
-  ClipboardList
+  ClipboardList,
+  ShoppingBasket
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { path: '/dashboard', label: 'لوحة التحكم', icon: LayoutDashboard },
+  { path: '/pos', label: 'نقطة البيع', icon: ShoppingBasket },
   { path: '/purchase-orders', label: 'مشتريات', icon: ShoppingCart },
   { path: '/offers', label: 'عروض الأسعار', icon: ClipboardList },
   { path: '/sales-orders', label: 'مبيعات', icon: FileText },

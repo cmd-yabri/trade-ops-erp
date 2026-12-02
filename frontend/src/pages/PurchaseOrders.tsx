@@ -15,6 +15,8 @@ import {
   Truck,
 } from "lucide-react";
 import { rowEnter } from "@/lib/rowEnter";
+import { PackUnitSelect } from "@/components/PackUnitSelect";
+import { factorOf, formatPacks, lineQty, linePrice, loadPack, packQty, round, shownPrice, typePackPrice } from "@/lib/packs";
 import { QuickAccountDialog } from "@/components/QuickAccountDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -120,7 +122,7 @@ export default function PurchaseOrders() {
     supplier_phone: "", // only for a one-off supplier; account suppliers use the account's phone
     order_date: todayLocal(),
     // id: kept on an edit of a received order so each line keeps what arrived of it
-    items: [{ product: 0, quantity: 1, unit_cost: "" }] as { id?: number; product: number; quantity: number; unit_cost: string }[],
+    items: [{ product: 0, quantity: 1, unit_cost: "" }] as { id?: number; product: number; quantity: number; unit_cost: string; pack_name?: string; pack_factor?: number | string; pack_price?: string }[],
     discount: "0",
     transport_cost: "", // اجرة النقل والتحميل (optional, can be filled in later)
     transport_payee: "CARRIER" as TransportPayee,
@@ -172,6 +174,7 @@ export default function PurchaseOrders() {
         product: i.product,
         quantity: i.quantity,
         unit_cost: String(Number(i.unit_cost)),
+        ...loadPack(i),
       })),
       discount: String(order.discount || "0"),
       transport_cost: Number(order.transport_cost) > 0 ? String(order.transport_cost) : "",
@@ -313,10 +316,10 @@ export default function PurchaseOrders() {
           escapeHtml(item.product_name) || "منتج"
         }</td>
         <td style="padding: 8px; border-bottom: 1px solid #ddd; text-align: right;">${
-          item.quantity
+          escapeHtml(lineQty(item))
         }</td>
         <td style="padding: 8px; border-bottom: 1px solid #ddd; text-align: right;">${formatCurrency(
-          item.unit_cost,
+          linePrice(item, item.unit_cost),
         )}</td>
         <td style="padding: 8px; border-bottom: 1px solid #ddd; text-align: right;">${formatCurrency(
           item.quantity * item.unit_cost,
@@ -689,7 +692,7 @@ export default function PurchaseOrders() {
                     </Button>
                   )}
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className={`grid grid-cols-1 gap-3 ${inventory.find((p) => p.id === item.product)?.packs?.length ? "md:grid-cols-4" : "md:grid-cols-3"}`}>
                     <div className="space-y-1">
                       <Label className="text-xs text-muted-foreground">
                         المنتج
@@ -700,7 +703,7 @@ export default function PurchaseOrders() {
                         options={inventory.map((p) => ({ id: p.id, name: p.name }))}
                         onChange={(id) => {
                           const items = [...newOrder.items];
-                          items[index].product = id;
+                          items[index] = { ...items[index], product: id, pack_name: "", pack_factor: 1, pack_price: undefined };
                           // start from the last price paid; the user can still change it
                           const last = inventory.find((p) => p.id === id)?.unit_cost;
                           if (items[index].unit_cost === "" && last !== undefined) {
@@ -711,16 +714,27 @@ export default function PurchaseOrders() {
                       />
                     </div>
 
+                    <PackUnitSelect
+                      product={inventory.find((p) => p.id === item.product)}
+                      item={item}
+                      priceKey="unit_cost"
+                      onItem={(next) => {
+                        const items = [...newOrder.items];
+                        items[index] = next;
+                        setNewOrder({ ...newOrder, items });
+                      }}
+                    />
+
                     <div className="space-y-1">
                       <Label className="text-xs text-muted-foreground">
                         الكمية
                       </Label>
                       <QuantityInput
                         allowDecimal={!!products?.find((p) => p.id === item.product)?.allow_decimal}
-                        value={item.quantity}
+                        value={packQty(item)}
                         onChange={(n) => {
                           const items = [...newOrder.items];
-                          items[index].quantity = n;
+                          items[index] = { ...items[index], quantity: round(n * factorOf(item), 3) };
                           setNewOrder({ ...newOrder, items });
                         }}
                       />
@@ -728,13 +742,13 @@ export default function PurchaseOrders() {
 
                     <div className="space-y-1">
                       <Label className="text-xs text-muted-foreground">
-                        سعر الوحدة
+                        {item.pack_name ? `سعر ${item.pack_name}` : "سعر الوحدة"}
                       </Label>
                       <Input
-                        value={item.unit_cost}
+                        value={shownPrice(item, "unit_cost")}
                         onChange={(e) => {
                           const items = [...newOrder.items];
-                          items[index].unit_cost = e.target.value;
+                          items[index] = typePackPrice(items[index], e.target.value, "unit_cost");
                           setNewOrder({ ...newOrder, items });
                         }}
                       />

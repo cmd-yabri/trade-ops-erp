@@ -10,6 +10,7 @@ from accounts.services import apply_credit, direct_paid, release_credit
 from audit.models import EditLog
 from audit.services import log_edit, sales_snapshot
 from inventory.stock import check_quantity_for_product, default_branch
+from inventory.packs import validate_pack
 from partners.services import assert_period_open
 from tradeops.currency import MultiCurrencyMixin
 from tradeops.errors import BusinessRuleError, is_admin, require_feature
@@ -66,7 +67,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrderItem
         fields = ["id", "product", "product_name", "quantity", "unit_price", "total_price",
-                  "branch", "branch_name", "car", "car_name", "returned_quantity"]
+                  "branch", "branch_name", "car", "car_name", "returned_quantity", "pack_name", "pack_factor"]
 
     returned_quantity = serializers.SerializerMethodField()
 
@@ -75,6 +76,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         check_quantity_for_product(attrs["product"], attrs["quantity"])
+        validate_pack(attrs["product"], attrs)
         if attrs.get("branch") and attrs.get("car"):
             raise BusinessRuleError("حدد للبند مكاناً واحداً: فرعاً أو سيارة.")
         if attrs.get("car"):

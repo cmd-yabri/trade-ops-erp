@@ -139,9 +139,12 @@ class OrderItem(models.Model):
     product = models.ForeignKey(Product, on_delete=models.PROTECT)
     quantity = models.DecimalField(max_digits=12, decimal_places=3, validators=[MinValueValidator(QTY)])
     unit_price = models.DecimalField(
-        max_digits=10, decimal_places=2, validators=[MinValueValidator(ZERO)],
-        help_text="Price sold to client",
+        max_digits=12, decimal_places=4, validators=[MinValueValidator(ZERO)],
+        help_text="Price sold to client, per base unit",
     )
+    # How the line was typed (e.g. 2 x "carton"); quantity and unit price stay per base unit.
+    pack_name = models.CharField(max_length=60, blank=True)
+    pack_factor = models.DecimalField(max_digits=12, decimal_places=3, default=1)
     # Product cost at the moment the order was finalized (for cost of goods sold).
     unit_cost_at_sale = models.DecimalField(max_digits=14, decimal_places=4, null=True, blank=True)
     # Where this line's goods leave from; empty = the order's car / branch.
@@ -158,7 +161,7 @@ class OrderItem(models.Model):
 
     @property
     def total_price(self):
-        return self.quantity * self.unit_price
+        return (self.quantity * self.unit_price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 class FreelanceJob(models.Model):

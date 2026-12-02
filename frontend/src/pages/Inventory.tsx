@@ -51,6 +51,8 @@ import { SimpleSelect } from "@/components/SimpleSelect";
 import { TransferDialog } from "@/components/TransferDialog";
 import { useFeatures } from "@/contexts/FeaturesContext";
 import { formatQty } from "@/lib/utils";
+import { PackEditor } from "@/components/inventory/PackEditor";
+import { formatPacks, packsToRows, rowsToPacks, type PackRow } from "@/lib/packs";
 import { MoneyEntry, MoneyState, emptyMoney, toMoneyPayload, usdValue } from "@/components/MoneyEntry";
 import { confirmAction, confirmMoneyAction } from "@/lib/confirmMoneyAction";
 import { useOpening } from "@/hooks/useHistory";
@@ -88,6 +90,7 @@ export default function Inventory() {
     wholesale_price: "",
     branch: "",
   });
+  const [packRows, setPackRows] = useState<PackRow[]>([]);
   const { features, branches, branchId } = useFeatures();
   const [transferOpen, setTransferOpen] = useState(false);
   const [historyFor, setHistoryFor] = useState<{ id: number; name: string; unit?: string } | null>(null);
@@ -194,6 +197,7 @@ export default function Inventory() {
       wholesale_price: "",
       branch: "",
     });
+    setPackRows([]);
   };
 
   const resetCategoryForm = () => {
@@ -220,6 +224,7 @@ export default function Inventory() {
       wholesale_price: product.wholesale_price ?? "",
       branch: "",
     });
+    setPackRows(packsToRows(product.packs));
     setIsProductDialogOpen(true);
   };
 
@@ -229,6 +234,7 @@ export default function Inventory() {
       ...newItem,
       category: newItem.category ? String(newItem.category) : null,
       selling_price: newItem.selling_price === "" ? "0" : newItem.selling_price,
+      packs: rowsToPacks(packRows),
       stock_reason: stockReason.trim(),
       wholesale_price: newItem.wholesale_price === "" ? null : newItem.wholesale_price,
       branch: newItem.branch ? Number(newItem.branch) : branchId,
@@ -724,6 +730,7 @@ export default function Inventory() {
                       onChange={(e) => setNewItem({ ...newItem, unit: e.target.value })}
                     />
                   </div>
+                  <PackEditor baseUnit={newItem.unit} rows={packRows} onChange={setPackRows} />
                 </div>
                 <Button
                   variant="brand"
@@ -891,6 +898,11 @@ export default function Inventory() {
                         </span>
                         {item.unit && (
                           <span className="text-xs text-muted-foreground mr-1">{item.unit}</span>
+                        )}
+                        {(item.packs?.length ?? 0) > 0 && Number(shownStock(item)) > 0 && (
+                          <p className="text-[11px] text-muted-foreground mt-0.5">
+                            {formatPacks(Number(shownStock(item)), item.packs, item.unit)}
+                          </p>
                         )}
                         {(features.branches || features.cars) && (item.stock_by_location?.length ?? 0) > 0 && (
                           <p className="text-[11px] text-muted-foreground mt-0.5">

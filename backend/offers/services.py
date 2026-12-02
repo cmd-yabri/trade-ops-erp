@@ -38,7 +38,8 @@ def accept_offer(offer: Offer) -> SalesOrder:
         discount=offer.discount, account=offer.account, branch=offer.branch or default_branch(), car=offer.car,
     )
     for item in offer.items.all():
-        OrderItem.objects.create(order=order, product=item.product, quantity=item.quantity, unit_price=item.unit_price)
+        OrderItem.objects.create(order=order, product=item.product, quantity=item.quantity, unit_price=item.unit_price,
+                                 pack_name=item.pack_name, pack_factor=item.pack_factor)
     for job in offer.jobs.all():
         FreelanceJob.objects.create(
             order=order, job_type=job.job_type, contractor_name=job.contractor_name,

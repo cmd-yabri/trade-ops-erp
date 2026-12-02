@@ -65,11 +65,14 @@ class OfferItem(models.Model):
     offer = models.ForeignKey(Offer, related_name="items", on_delete=models.CASCADE)
     product = models.ForeignKey(Product, on_delete=models.PROTECT)
     quantity = models.DecimalField(max_digits=12, decimal_places=3, validators=[MinValueValidator(QTY)])
-    unit_price = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(ZERO)])
+    unit_price = models.DecimalField(max_digits=12, decimal_places=4, validators=[MinValueValidator(ZERO)])
+    # How the line was typed (e.g. 2 x "carton"); quantity and unit price stay per base unit.
+    pack_name = models.CharField(max_length=60, blank=True)
+    pack_factor = models.DecimalField(max_digits=12, decimal_places=3, default=1)
 
     @property
     def total_price(self):
-        return self.quantity * self.unit_price
+        return (self.quantity * self.unit_price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 class OfferJob(models.Model):

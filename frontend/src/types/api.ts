@@ -38,6 +38,8 @@ export interface Product {
   allow_decimal?: boolean;
   unit?: string;
   stock_by_location?: { kind: "branch" | "car"; id: number; name: string; quantity: number }[];
+  /** bigger packings (small box, box, carton); stock is always in `unit` */
+  packs?: { id?: number; name: string; factor: string | number; price?: string | number | null }[];
 }
 
 export interface ProductCreate {
@@ -54,6 +56,7 @@ export interface ProductCreate {
   branch?: number | null;
   /** new product with stock: the cash box it was paid from (null = old goods, not paid now) */
   opening_payment?: MoneyInput | null;
+  packs?: { name: string; factor: string | number; price?: string | number | null }[];
 }
 
 // Purchase Order
@@ -69,6 +72,8 @@ export interface POItem {
   /** price after its share of discount and transport (what one unit really cost) */
   landed_unit_cost?: string | null;
   total_cost: string;
+  pack_name?: string;
+  pack_factor?: number | string;
 }
 
 export type TransportPayee = "SUPPLIER" | "CARRIER";
@@ -83,6 +88,8 @@ export interface POItemCreate {
   product: number;
   quantity: number;
   unit_cost: string;
+  pack_name?: string;
+  pack_factor?: number | string;
 }
 
 export interface POPayment {
@@ -156,12 +163,16 @@ export interface OrderItem {
   branch_name?: string;
   car?: number | null;
   car_name?: string;
+  pack_name?: string;
+  pack_factor?: number | string;
 }
 
 export interface OrderItemCreate {
   product: number;
   quantity: number;
   unit_price: string;
+  pack_name?: string;
+  pack_factor?: number | string;
   branch?: number | null;
   car?: number | null;
 }

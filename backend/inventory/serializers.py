@@ -10,6 +10,7 @@ from tradeops.fields import QuantityField
 
 from .models import Category, OpeningStock, Product
 from .opening import cancel_payment, correct_payment, pay_from_box
+from .packs import ProductPackSerializer, save_packs
 from .stock import adjust_stock, default_branch, levels_for
 
 
@@ -70,6 +71,7 @@ class ProductSerializer(serializers.ModelSerializer):
     opening_payment_correction = OpeningPaymentCorrectionSerializer(write_only=True, required=False)
     unit_cost = serializers.DecimalField(max_digits=14, decimal_places=4, min_value=Decimal("0"))
     stock_by_location = serializers.SerializerMethodField()
+    packs = ProductPackSerializer(many=True, required=False)
 
     def get_stock_by_location(self, product):
         return [
@@ -82,7 +84,7 @@ class ProductSerializer(serializers.ModelSerializer):
             "id", "name", "category", "category_details", "category_name",
             "unit_cost", "selling_price", "wholesale_price", "current_stock", "reorder_threshold",
             "allow_decimal", "unit", "branch", "stock_reason", "opening_payment",
-            "opening_payment_correction", "stock_by_location",
+            "opening_payment_correction", "stock_by_location", "packs",
         ]
 
     def validate_name(self, value):
@@ -136,8 +138,10 @@ class ProductSerializer(serializers.ModelSerializer):
         branch_id = validated_data.pop("branch", None)
         validated_data.pop("stock_reason", None)
         payment = validated_data.pop("opening_payment", None)
+        packs = validated_data.pop("packs", None)
         stock = validated_data.pop("current_stock", Decimal("0"))
         product = super().create(validated_data)
+        save_packs(product, packs)
         if stock > 0:
             # Opening stock without a supplier: paid from a cash box now, or old goods not paid now.
             # It can be linked to a supplier later (OpeningStock -> a received purchase order).
@@ -160,6 +164,7 @@ class ProductSerializer(serializers.ModelSerializer):
         if self._staff():
             validated_data.pop("unit_cost", None)  # staff cannot see it, so they cannot change it either
         original_stock = instance.current_stock
+        packs = validated_data.pop("packs", None)
         branch_id = validated_data.pop("branch", None)
         reason = (validated_data.pop("stock_reason", "") or "").strip()
         new_stock = validated_data.pop("current_stock", None)
@@ -168,6 +173,7 @@ class ProductSerializer(serializers.ModelSerializer):
         if payment_correction and self._staff():
             raise serializers.ValidationError({"opening_payment_correction": "تصحيح حركة الصندوق للمدير فقط."})
         instance = super().update(instance, validated_data)
+        save_packs(instance, packs)
         if new_stock is not None and new_stock != instance.current_stock:
             if not reason:
                 raise serializers.ValidationError({"stock_reason": "اكتب سبب تعديل الكمية (جرد، تالف، ...)."})

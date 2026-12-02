@@ -9,6 +9,7 @@ from accounts.services import apply_credit, direct_paid, release_credit
 from audit.models import EditLog
 from audit.services import log_edit, purchase_snapshot
 from inventory.stock import check_quantity_for_product, default_branch
+from inventory.packs import validate_pack
 from tradeops.currency import MultiCurrencyMixin
 from tradeops.errors import BusinessRuleError, is_admin, require_feature
 from tradeops.fields import MoneyField, QuantityField
@@ -41,11 +42,12 @@ class POItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = PurchaseOrderItem
         fields = ["id", "product", "product_name", "quantity", "received_quantity", "unit_cost",
-                  "landed_unit_cost", "total_cost", "returned_quantity"]
+                  "landed_unit_cost", "total_cost", "returned_quantity", "pack_name", "pack_factor"]
         read_only_fields = ["landed_unit_cost"]
 
     def validate(self, attrs):
         check_quantity_for_product(attrs["product"], attrs["quantity"])
+        validate_pack(attrs["product"], attrs)
         return attrs
 
 

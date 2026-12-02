@@ -22,6 +22,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SimpleSelect } from "@/components/SimpleSelect";
 import { rowEnter } from "@/lib/rowEnter";
+import { PackUnitSelect } from "@/components/PackUnitSelect";
+import { factorOf, formatPacks, lineQty, linePrice, loadPack, packQty, round, shownPrice, typePackPrice } from "@/lib/packs";
 import { ProductPicker } from "@/components/ProductPicker";
 import { QuantityInput } from "@/components/QuantityInput";
 import { TablePagination } from "@/components/TablePagination";
@@ -62,7 +64,7 @@ const emptyForm = {
   discount: "0",
   valid_until: "",
   notes: "",
-  items: [{ product: 0, quantity: 1, unit_price: "0" }] as { product: number; quantity: number; unit_price: string }[],
+  items: [{ product: 0, quantity: 1, unit_price: "0" }] as { product: number; quantity: number; unit_price: string; pack_name?: string; pack_factor?: number | string; pack_price?: string }[],
   jobs: [] as { job_type: OfferJobType; contractor_name: string; cost_to_company: string; charge_to_client: string }[],
 };
 
@@ -147,7 +149,7 @@ export default function Offers() {
             discount: String(offer.discount ?? "0"),
             valid_until: offer.valid_until ?? "",
             notes: offer.notes ?? "",
-            items: offer.items.map((i) => ({ product: i.product, quantity: i.quantity, unit_price: i.unit_price })),
+            items: offer.items.map((i) => ({ product: i.product, quantity: i.quantity, unit_price: i.unit_price, ...loadPack(i) })),
             jobs: offer.jobs.map((j) => ({
               job_type: j.job_type,
               contractor_name: j.contractor_name,
@@ -167,6 +169,9 @@ export default function Offers() {
     items[index] = {
       ...items[index],
       product: p.id,
+      pack_name: "",
+      pack_factor: 1,
+      pack_price: undefined,
       unit_price: (selectedAccount && p.wholesale_price) || p.selling_price || p.unit_cost,
     };
     setForm({ ...form, items });
@@ -253,8 +258,8 @@ export default function Offers() {
   const printOffer = (offer: Offer) => {
     const rows = offer.items
       .map(
-        (i) => `<tr><td>${escapeHtml(i.product_name)}</td><td>${escapeHtml(formatQty(i.quantity))}</td>
-          <td>${formatMoney(i.unit_price)}</td><td>${formatMoney(i.total_price)}</td></tr>`,
+        (i) => `<tr><td>${escapeHtml(i.product_name)}</td><td>${escapeHtml(lineQty(i))}</td>
+          <td>${formatMoney(linePrice(i, i.unit_price))}</td><td>${formatMoney(i.total_price)}</td></tr>`,
       )
       .join("");
     const jobRows = offer.jobs
@@ -579,31 +584,41 @@ export default function Offers() {
                           options={products.map((x) => ({
                             id: x.id,
                             name: x.name,
-                            hint: `${formatQty(stockOf(x))} ${x.unit || ""} متوفر`,
+                            hint: `${formatPacks(stockOf(x), x.packs, x.unit)} متوفر`,
                           }))}
                         />
                       </div>
+                      <PackUnitSelect
+                        product={p}
+                        item={item}
+                        priceKey="unit_price"
+                        onItem={(next) => {
+                          const items = [...form.items];
+                          items[index] = next;
+                          setForm({ ...form, items });
+                        }}
+                      />
                       <div className="w-24 space-y-1">
                         <Label className="text-xs">الكمية</Label>
                         <QuantityInput
                           allowDecimal={!!p?.allow_decimal}
-                          value={item.quantity}
+                          value={packQty(item)}
                           onChange={(n) => {
                             const items = [...form.items];
-                            items[index] = { ...items[index], quantity: n };
+                            items[index] = { ...items[index], quantity: round(n * factorOf(item), 3) };
                             setForm({ ...form, items });
                           }}
                         />
                       </div>
                       <div className="w-28 space-y-1">
-                        <Label className="text-xs">سعر الوحدة</Label>
+                        <Label className="text-xs">{item.pack_name ? `سعر ${item.pack_name}` : "سعر الوحدة"}</Label>
                         <Input
                           type="number"
                           step="0.01"
-                          value={item.unit_price}
+                          value={shownPrice(item, "unit_price")}
                           onChange={(e) => {
                             const items = [...form.items];
-                            items[index] = { ...items[index], unit_price: e.target.value };
+                            items[index] = typePackPrice(items[index], e.target.value, "unit_price");
                             setForm({ ...form, items });
                           }}
                         />
@@ -736,7 +751,7 @@ export default function Offers() {
               <div className="space-y-2">
                 {shownDetail.items.map((i) => (
                   <div key={i.id} className="flex justify-between p-2 bg-muted rounded text-sm">
-                    <span>{i.product_name} × {formatQty(i.quantity)}</span>
+                    <span>{i.product_name} × {i.pack_name ? lineQty(i) : formatQty(i.quantity)}</span>
                     <span className="font-medium">{formatMoney(i.total_price)}</span>
                   </div>
                 ))}
