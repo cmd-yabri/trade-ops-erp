@@ -30,6 +30,8 @@ class SalesOrder(models.Model):
     car = models.ForeignKey("locations.Car", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
 
     # Set only by services.finalize_sales_order: stock is deducted and revenue booked.
+    # The sales rep who made the sale (None = owner/staff). Reps see only their own orders.
+    rep = models.ForeignKey("user.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     is_finalized = models.BooleanField(default=False)
     finalized_at = models.DateTimeField(null=True, blank=True)
 

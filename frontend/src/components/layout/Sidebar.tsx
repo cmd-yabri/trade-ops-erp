@@ -18,7 +18,8 @@ import {
   Building2,
   ClipboardList,
   ShoppingBasket,
-  Scale
+  Scale,
+  UserCheck
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -47,8 +48,18 @@ const navItems: NavItem[] = [
   { path: '/cashboxes', label: 'الصناديق', icon: Wallet, feature: 'money_boxes', adminOnly: true },
   { path: '/accounts', label: 'حسابات الجملة', icon: BookUser, feature: 'accounts' },
   { path: '/accounting', label: 'المحاسبة', icon: Scale, feature: 'accounting', adminOnly: true },
+  { path: '/reps', label: 'المندوبون', icon: UserCheck, adminOnly: true },
   { path: '/partners', label: 'الشركاء', icon: Users, feature: 'partners', adminOnly: true },
   { path: '/cars', label: 'السيارات', icon: Truck, feature: 'cars' },
+  { path: '/settings', label: 'الإعدادات', icon: SettingsIcon },
+];
+
+// A sales rep gets a short menu: his own figures, sales, clients (when the module is on) and the settings.
+const repNav: NavItem[] = [
+  { path: '/dashboard', label: 'لوحتي', icon: LayoutDashboard },
+  { path: '/pos', label: 'نقطة البيع', icon: ShoppingBasket },
+  { path: '/sales-orders', label: 'مبيعاتي', icon: FileText },
+  { path: '/accounts', label: 'عملائي', icon: BookUser, feature: 'accounts' },
   { path: '/settings', label: 'الإعدادات', icon: SettingsIcon },
 ];
 
@@ -59,9 +70,9 @@ interface SidebarProps {
 export function Sidebar({ onLogout }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
-  const { isAdmin } = useAuth();
+  const { isAdmin, isRep } = useAuth();
   const { features, branches, branchId, setBranchId } = useFeatures();
-  const visibleItems = navItems.filter(
+  const visibleItems = (isRep ? repNav : navItems).filter(
     (item) => (!item.feature || features[item.feature]) && (!item.adminOnly || isAdmin),
   );
 

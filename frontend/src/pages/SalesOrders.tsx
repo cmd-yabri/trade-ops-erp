@@ -122,11 +122,11 @@ export default function SalesOrders() {
 
   const [newOrder, setNewOrder] = useState(initialOrderState);
   const { toast } = useToast();
-  const { isAdmin } = useAuth();
+  const { isAdmin, isRep } = useAuth();
   const { data: company } = useCompany();
   const { features, branches, branchId } = useFeatures();
   const { data: accounts = [] } = useAccounts(features.accounts);
-  const { data: cars = [] } = useCars(features.cars);
+  const { data: cars = [] } = useCars(features.cars && !isRep);
   const selectedAccount = accounts.find((a) => String(a.id) === newOrder.account);
   // Where the goods come from decides which stock the picker shows.
   const stockOf = (inv: (typeof inventory)[number], source = "") => {
@@ -777,7 +777,7 @@ export default function SalesOrders() {
                       />
                     </div>
                   )}
-                  {features.branches && (
+                  {features.branches && !isRep && (
                     <div className="space-y-2">
                       <Label>الفرع</Label>
                       <SimpleSelect
@@ -791,7 +791,7 @@ export default function SalesOrders() {
                       />
                     </div>
                   )}
-                  {features.cars && (
+                  {features.cars && !isRep && (
                     <div className="space-y-2">
                       <Label>البيع من سيارة</Label>
                       <SimpleSelect
@@ -883,7 +883,7 @@ export default function SalesOrders() {
                           }))}
                         />
                       </div>
-                      {sourceOptions.length > 2 && (
+                      {sourceOptions.length > 2 && !isRep && (
                         <div className="w-36 space-y-1">
                           <Label className="text-xs">من</Label>
                           <SimpleSelect

@@ -39,7 +39,7 @@ const emptyForm = {
   first_name: "",
   last_name: "",
   password: "",
-  role: "USER" as "ADMIN" | "USER",
+  role: "USER" as "ADMIN" | "USER" | "REP",
   is_active: true,
 };
 
@@ -272,7 +272,7 @@ export default function Settings() {
                       <td className="px-3 py-2 font-medium">{u.username}</td>
                       <td className="px-3 py-2">{u.first_name} {u.last_name}</td>
                       <td className="px-3 py-2">
-                        <Badge variant="outline">{u.role === "ADMIN" ? "مدير" : "موظف"}</Badge>
+                        <Badge variant="outline">{u.role === "ADMIN" ? "مدير" : u.role === "REP" ? "مندوب مبيعات" : "موظف"}</Badge>
                       </td>
                       <td className="px-3 py-2">{u.is_active ? "نشط" : "معطّل"}</td>
                       <td className="px-3 py-2">
@@ -334,10 +334,11 @@ export default function Settings() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label>الدور</Label>
-                <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v as "ADMIN" | "USER" })}>
+                <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v as "ADMIN" | "USER" | "REP" })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="USER">موظف</SelectItem>
+                    <SelectItem value="REP">مندوب مبيعات</SelectItem>
                     <SelectItem value="ADMIN">مدير</SelectItem>
                   </SelectContent>
                 </Select>

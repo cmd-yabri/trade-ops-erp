@@ -58,7 +58,7 @@ def public_user(user: User) -> dict:
         "first_name": user.first_name,
         "last_name": user.last_name,
         "email": user.email,
-        "role": "ADMIN" if user.is_admin_role else "USER",
+        "role": "ADMIN" if user.is_admin_role else ("REP" if user.role == Role.REP else "USER"),
         "is_active": user.is_active,
     }
 

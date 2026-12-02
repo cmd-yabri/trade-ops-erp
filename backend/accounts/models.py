@@ -20,6 +20,8 @@ class Account(models.Model):
     is_supplier = models.BooleanField(default=False)
     notes = models.CharField(max_length=500, blank=True)
     is_active = models.BooleanField(default=True)
+    # The sales rep this client belongs to (None = the owner's own client).
+    rep = models.ForeignKey("user.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     def __str__(self):
         return self.name

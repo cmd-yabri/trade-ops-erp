@@ -8,6 +8,7 @@ from django.db import models
 class Role(models.TextChoices):
     USER = "USER", "User"
     ADMIN = "ADMIN", "Admin"
+    REP = "REP", "Sales rep"  # sees only his own sales, clients and car
 
 
 class User(AbstractBaseUser, PermissionsMixin):

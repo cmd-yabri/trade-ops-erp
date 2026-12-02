@@ -14,7 +14,7 @@ export interface StoredUser {
   username: string;
   first_name: string;
   last_name: string;
-  role: "ADMIN" | "USER";
+  role: "ADMIN" | "USER" | "REP";
 }
 
 const storage = {

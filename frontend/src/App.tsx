@@ -11,6 +11,8 @@ import Signup from "@/pages/Signup";
 import Dashboard from "@/pages/Dashboard";
 import POS from "@/pages/POS";
 import Accounting from "@/pages/Accounting";
+import Reps from "@/pages/Reps";
+import RepHome from "@/pages/RepHome";
 import PurchaseOrders from "@/pages/PurchaseOrders";
 import SalesOrders from "@/pages/SalesOrders";
 import Financials from "@/pages/Financials";
@@ -36,7 +38,7 @@ const queryClient = new QueryClient({
 });
 
 const AppRoutes = () => {
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated, logout, isRep } = useAuth();
 
   if (!isAuthenticated) {
     return (
@@ -50,6 +52,29 @@ const AppRoutes = () => {
     );
   }
 
+  if (isRep) {
+    // a sales rep only gets his own few screens; the server refuses everything else too
+    const repPages: [string, JSX.Element][] = [
+      ["/dashboard", <RepHome />],
+      ["/pos", <POS />],
+      ["/sales-orders", <SalesOrders />],
+      ["/accounts", <Accounts />],
+      ["/settings", <Settings />],
+    ];
+    return (
+      <FeaturesProvider>
+        <Routes>
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          {repPages.map(([path, page]) => (
+            <Route key={path} path={path} element={<MainLayout onLogout={logout}>{page}</MainLayout>} />
+          ))}
+          <Route path="/license" element={<License />} />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </FeaturesProvider>
+    );
+  }
+
   return (
     <FeaturesProvider>
     <Routes>
@@ -59,6 +84,14 @@ const AppRoutes = () => {
         element={
           <MainLayout onLogout={logout}>
             <Dashboard />
+          </MainLayout>
+        }
+      />
+      <Route
+        path="/reps"
+        element={
+          <MainLayout onLogout={logout}>
+            <Reps />
           </MainLayout>
         }
       />

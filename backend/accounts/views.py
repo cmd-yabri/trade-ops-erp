@@ -6,6 +6,7 @@ from rest_framework.response import Response
 
 from inventory.stock import default_branch
 from tradeops.currency import MultiCurrencyMixin
+from reps.scope import rep_user, scope_accounts
 from tradeops.errors import ConflictError, require_admin, require_feature
 
 from . import services
@@ -54,9 +55,9 @@ class EntrySerializer(serializers.ModelSerializer):
         extra_kwargs = {"date": {"required": False}}
 
 
-def _get(pk):
+def _get(pk, request=None):
     try:
-        return Account.objects.get(pk=pk)
+        return scope_accounts(Account.objects, request).get(pk=pk)
     except Account.DoesNotExist:
         return None
 
@@ -76,7 +77,7 @@ def _row(account):
 def account_list(request):
     require_feature("accounts")
     if request.method == "GET":
-        return Response([_row(a) for a in Account.objects.order_by("-is_active", "name")])
+        return Response([_row(a) for a in scope_accounts(Account.objects, request).order_by("-is_active", "name")])
     serializer = AccountSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     # An opening balance (what they already owed / we already owed) becomes the first ledger line.
@@ -90,7 +91,7 @@ def account_list(request):
         if not value.is_finite() or abs(value) >= Decimal("1e13"):
             raise serializers.ValidationError({"opening_balance": "رصيد غير صالح."})
     value = value.quantize(Decimal("0.01"))
-    account = serializer.save()
+    account = serializer.save(rep=rep_user(request))
     if value != 0:
         AccountEntry.objects.create(
             account=account, kind=AccountEntry.DEBIT if value > 0 else AccountEntry.CREDIT,
@@ -102,7 +103,7 @@ def account_list(request):
 @api_view(["GET", "PUT", "DELETE"])
 def account_detail(request, pk):
     require_feature("accounts")
-    account = _get(pk)
+    account = _get(pk, request)
     if account is None:
         return Response(NOT_FOUND, status=status.HTTP_404_NOT_FOUND)
     if request.method == "PUT":
@@ -122,7 +123,7 @@ def account_detail(request, pk):
 @api_view(["POST"])
 def account_payment(request, pk):
     require_feature("accounts")
-    account = _get(pk)
+    account = _get(pk, request)
     if account is None:
         return Response(NOT_FOUND, status=status.HTTP_404_NOT_FOUND)
     serializer = PaymentSerializer(data=request.data)
@@ -153,7 +154,7 @@ def account_payment_delete(request, pk, payment_id):
 def account_entry(request, pk):
     require_feature("accounts")
     require_admin(request)
-    account = _get(pk)
+    account = _get(pk, request)
     if account is None:
         return Response(NOT_FOUND, status=status.HTTP_404_NOT_FOUND)
     serializer = EntrySerializer(data=request.data)

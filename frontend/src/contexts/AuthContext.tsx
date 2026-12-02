@@ -13,6 +13,8 @@ interface AuthContextType {
   isLoading: boolean;
   user: StoredUser | null;
   isAdmin: boolean;
+  /** sales rep: sees only his own sales, clients and car */
+  isRep: boolean;
   login: (credentials: LoginCredentials) => Promise<void>;
   logout: () => void;
 }
@@ -57,6 +59,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
         isLoading,
         user,
         isAdmin: user?.role === "ADMIN",
+        isRep: user?.role === "REP",
         login,
         logout,
       }}

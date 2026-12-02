@@ -4,6 +4,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from locations.models import StockMovement
+from reps.scope import rep_car, rep_user
 from tradeops.currency import MultiCurrencyMixin
 from tradeops.errors import is_admin
 from tradeops.fields import QuantityField
@@ -101,6 +102,13 @@ class ProductSerializer(serializers.ModelSerializer):
         data = super().to_representation(instance)
         if self._staff():
             data.pop("unit_cost", None)  # cost prices are the owner's
+        request = self.context.get("request")
+        rep = rep_user(request) if request else None
+        if rep is not None:  # a sales rep only knows what is on his own car
+            car = rep_car(rep)
+            mine = [r for r in data.get("stock_by_location", []) if car and r["kind"] == "car" and r["id"] == car.id]
+            data["stock_by_location"] = mine
+            data["current_stock"] = mine[0]["quantity"] if mine else 0
         return data
 
     def validate(self, attrs):

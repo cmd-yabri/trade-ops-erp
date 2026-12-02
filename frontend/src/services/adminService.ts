@@ -6,7 +6,7 @@ export interface ManagedUser {
   first_name: string;
   last_name: string;
   email: string;
-  role: "ADMIN" | "USER";
+  role: "ADMIN" | "USER" | "REP";
   is_active: boolean;
 }
 
@@ -15,7 +15,7 @@ export interface ManagedUserInput {
   first_name?: string;
   last_name?: string;
   password?: string;
-  role?: "ADMIN" | "USER";
+  role?: "ADMIN" | "USER" | "REP";
   is_active?: boolean;
 }
 

@@ -116,6 +116,7 @@ INSTALLED_APPS = [
     "reports",
     "audit",
     "bookkeeping",
+    "reps",
 ]
 
 MIDDLEWARE = [
@@ -207,7 +208,7 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
-    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated", "reps.permissions.RepAllowlist"],
     "DEFAULT_THROTTLE_RATES": {"login": "20/min"},
     "EXCEPTION_HANDLER": "tradeops.errors.api_exception_handler",
 }

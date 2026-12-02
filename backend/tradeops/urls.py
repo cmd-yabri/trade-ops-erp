@@ -28,6 +28,7 @@ urlpatterns = [
     path("api/offers/", include("offers.urls")),
     path("api/audit/", include("audit.urls")),
     path("api/bookkeeping/", include("bookkeeping.urls")),
+    path("api/reps/", include("reps.urls")),
     path("api/license/", system.license_status),
     path("api/license/activate/", system.license_activate),
     # Anything else under /api/ is a JSON 404, never the web page.
