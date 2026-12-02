@@ -65,6 +65,11 @@ export function ProfitTrendsChart({ data }: ProfitTrendsChartProps) {
         </div>
       </div>
       <div className="h-[280px]">
+        {!filteredData.some((d) => d.profit || d.revenue || d.costs) ? (
+          <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
+            لا توجد بيانات بعد. ستظهر الأرباح هنا عند إتمام أول عملية بيع.
+          </div>
+        ) : (
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={filteredData}
@@ -120,6 +125,7 @@ export function ProfitTrendsChart({ data }: ProfitTrendsChartProps) {
             />
           </AreaChart>
         </ResponsiveContainer>
+        )}
       </div>
     </div>
   );

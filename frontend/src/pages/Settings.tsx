@@ -208,7 +208,8 @@ export default function Settings() {
         )}
       </section>
 
-      <section className="bg-card border border-border rounded-xl p-6 space-y-4">
+      <form className="bg-card border border-border rounded-xl p-6 space-y-4"
+        onSubmit={(e) => { e.preventDefault(); if (passwords.old && passwords.next) handleChangePassword(); }}>
         <h2 className="font-semibold flex items-center gap-2">
           <KeyRound className="w-5 h-5 text-primary" /> تغيير كلمة المرور
         </h2>
@@ -229,11 +230,11 @@ export default function Settings() {
               onChange={(e) => setPasswords({ ...passwords, confirm: e.target.value })} />
           </div>
         </div>
-        <Button variant="brand" onClick={handleChangePassword}
+        <Button variant="brand" type="submit"
           disabled={!passwords.old || !passwords.next}>
           حفظ كلمة المرور
         </Button>
-      </section>
+      </form>
 
       {isAdmin && (
         <>

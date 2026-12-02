@@ -463,6 +463,11 @@ export default function Financials() {
             الإيرادات مقابل المصروفات
           </h3>
           <div className="h-[300px]">
+            {!transformedChartData.some((d) => d.income || d.outcome || d.profit) ? (
+              <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
+                لا توجد بيانات في هذه الفترة.
+              </div>
+            ) : (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={transformedChartData}>
                 <CartesianGrid
@@ -504,6 +509,7 @@ export default function Financials() {
                 />
               </BarChart>
             </ResponsiveContainer>
+            )}
           </div>
         </div>
 
@@ -512,6 +518,11 @@ export default function Financials() {
             صافي الربح مع مرور الوقت
           </h3>
           <div className="h-[300px]">
+            {!transformedChartData.some((d) => d.income || d.outcome || d.profit) ? (
+              <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
+                لا توجد بيانات في هذه الفترة.
+              </div>
+            ) : (
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={transformedChartData}>
                 <defs>
@@ -565,6 +576,7 @@ export default function Financials() {
                 />
               </AreaChart>
             </ResponsiveContainer>
+            )}
           </div>
         </div>
       </div>

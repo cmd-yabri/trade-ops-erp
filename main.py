@@ -161,7 +161,9 @@ def main() -> int:
     start_if_enabled()  # the WhatsApp service only runs when the feature is switched on
     port = start_server(get_wsgi_application())
     url = f"http://127.0.0.1:{port}/"
-    log.info("TradeOps %s serving on %s", os.environ.get("TRADEOPS_VERSION", ""), url)
+    from django.conf import settings
+
+    log.info("%s %s serving on %s", APP_TITLE, settings.APP_VERSION, url)
 
     if headless:
         print(url, flush=True)
