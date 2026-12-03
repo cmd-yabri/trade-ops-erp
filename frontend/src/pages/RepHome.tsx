@@ -3,6 +3,7 @@ import { BookUser, FileText, ShoppingBasket, Target, Truck } from "lucide-react"
 import { Button } from "@/components/ui/button";
 import { useFeatures } from "@/contexts/FeaturesContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { ThermalPrinterDialog } from "@/components/ThermalPrinter";
 import { useMySummary } from "@/hooks/useReps";
 import { ProgressBar } from "@/pages/Reps";
 import { cn, formatMoney } from "@/lib/utils";
@@ -36,9 +37,12 @@ export default function RepHome() {
             <Truck className="w-4 h-4" /> {noCar ? "لم تُخصَّص لك سيارة بعد، اطلب من المدير." : `سيارتك: ${data.profile.car_name}`}
           </p>
         </div>
-        <Button asChild variant="brand" className="gap-2" disabled={noCar}>
-          <Link to="/pos"><ShoppingBasket className="w-4 h-4" /> بيع جديد</Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <ThermalPrinterDialog />
+          <Button asChild variant="brand" className="gap-2" disabled={noCar}>
+            <Link to="/pos"><ShoppingBasket className="w-4 h-4" /> بيع جديد</Link>
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

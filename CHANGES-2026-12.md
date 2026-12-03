@@ -57,3 +57,11 @@ Format: date, phase, what changed, files, tests.
 - Tests: `reps/tests.py` (18): role, closed/open endpoints, staff unaffected, car-only stock and no costs, sale booked to the car, cannot pick another place, cannot oversell, orders/clients isolated between reps (404), no delete, collecting debt, no-car rep, one car per rep, owner KPIs (sales 300, collected 120, debt 180, profit 120, 30% of target), detail, rep summary without costs, period filter. Full suite 275 OK, tsc clean, eslint 0 errors.
 - Verified in Edge: owner's «المندوبون» list and detail dialog; a rep's home, 5-item menu, redirect from /purchase-orders to /dashboard, sales list with only his 2 orders, no console errors.
 - Not done: the phone app (TradeOps Plus) is not yet rep-aware (its feeds are per TradeOps user but not per rep car); targets per product; GPS/visit tracking; rep commission.
+
+## Roll-paper receipts for reps (2026-12-03)
+- New `frontend/src/lib/thermal.ts`: draws the receipt on a canvas (Arabic RTL, logo, company header, lines, totals, footer) and sends it as an ESC/POS raster image, so no printer code pages are needed. Paper 58 mm (384 dots) or 80 mm (576 dots).
+- Three ways to reach the printer: **BLE** (Web Bluetooth, Chrome/Edge, https or localhost only), **RawBT** Android app (classic-Bluetooth printers; works from plain http on the LAN), **COM port** (Web Serial, desktop).
+- `components/ThermalPrinter.tsx`: button + dialog (method, paper width, auto-print switch, pair, test receipt). Settings are stored per device in localStorage (`tradeops.thermal`).
+- POS: auto-prints to the roll printer after a sale (falls back to the normal print window if no printer / error); «طابعة الرول» button re-prints the last receipt. Sales list and order dialog: roll-receipt button per order. Rep home: printer button.
+- Verified in Edge with a fake BLE printer: test receipt and a real POS sale produced correct raster bytes (ESC @, GS v 0, feed), no print window opened.
+- NOT verified: a real printer. Most cheap portable printers are classic Bluetooth, which browsers cannot reach: use RawBT for those.

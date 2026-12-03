@@ -32,6 +32,7 @@ Order used: plain TradeOps -> ported to TradeOps Plus -> copied to `Desktop\Akee
 ## Phase 4: sales reps - DONE (desktop)
 - [x] Role REP: sees only own sales (debt and paid), own clients, own car and its stock; deny-by-default API
 - [x] Owner follow-up page: sales, collection, debt, profit, target progress, daily chart, clients, car stock, invoices
+- [x] Roll-paper (58/80 mm) receipt printing for reps: Bluetooth BLE / RawBT / COM; auto-print after POS sale. [ ] test on a real printer
 - [ ] Phone app rep-aware (feeds per rep car/clients, settle onto his car)
 
 ## Phase 5: port and fork - DONE

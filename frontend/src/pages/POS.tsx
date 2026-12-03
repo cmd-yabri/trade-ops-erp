@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Loader2, Minus, Plus, Printer, Search, ShoppingBasket, Trash2 } from "lucide-react";
+import { Loader2, Minus, Plus, Printer, Receipt, Search, ShoppingBasket, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +13,8 @@ import { useCategories, useProducts } from "@/hooks/useInventory";
 import { useAccounts } from "@/hooks/useModules";
 import { useAddSalesPayment, useCreateSalesOrder, useDeleteSalesOrder, useFinalizeOrder } from "@/hooks/useSales";
 import { useFeatures } from "@/contexts/FeaturesContext";
+import { ThermalPrinterDialog, receiptCompany, useThermalPrint } from "@/components/ThermalPrinter";
+import { loadPrinterSettings, type ReceiptData } from "@/lib/thermal";
 import { getErrorMessage } from "@/lib/errors";
 import {
   companyHeaderHtml,
@@ -60,7 +62,8 @@ export default function POS() {
   const [mode, setMode] = useState<PayMode>("full");
   const [partAmount, setPartAmount] = useState("");
   const [busy, setBusy] = useState(false);
-  const [lastOrder, setLastOrder] = useState<{ id: number; html: string } | null>(null);
+  const [lastOrder, setLastOrder] = useState<{ id: number; html: string; receipt: ReceiptData } | null>(null);
+  const thermal = useThermalPrint();
   const searchRef = useRef<HTMLInputElement>(null);
 
   const selectedAccount = accounts.find((a) => String(a.id) === account);
@@ -92,6 +95,27 @@ export default function POS() {
   const disc = Math.min(Math.max(parseFloat(discount) || 0, 0), subtotal);
   const total = round2(subtotal - disc);
   const paying = mode === "full" ? total : mode === "credit" ? 0 : Math.min(Math.max(parseFloat(partAmount) || 0, 0), total);
+
+  const receiptData = (id: number, lines: CartLine[], grand: number, paid: number, discountValue: number): ReceiptData => ({
+    title: "إيصال بيع",
+    number: `SO-${id}`,
+    date: formatDate(new Date()),
+    company: receiptCompany(company),
+    customer: selectedAccount?.name || customer.trim() || "زبون نقدي",
+    lines: lines.map((l) => ({
+      name: l.product.name,
+      qty: lineQty({ ...l, quantity: l.quantity }),
+      price: formatMoney(linePrice(l, l.unit_price)),
+      total: formatMoney(lineTotal(l)),
+    })),
+    totals: [
+      ...(discountValue > 0 ? [{ label: "خصم", value: formatMoney(discountValue) }] : []),
+      { label: "الإجمالي", value: formatMoney(grand), bold: true },
+      { label: "المدفوع", value: formatMoney(paid) },
+      ...(grand - paid > 0.005 ? [{ label: "المتبقي", value: formatMoney(round2(grand - paid)), bold: true }] : []),
+    ],
+    footer: company?.print_footer,
+  });
 
   const receiptHtml = (id: number, lines: CartLine[], grand: number, paid: number, discountValue: number) => {
     const rows = lines
@@ -159,7 +183,8 @@ export default function POS() {
       booked = true;
       if (paying > 0) await addPayment.mutateAsync({ orderId: order.id, payment: { amount: String(paying) } });
       const html = receiptHtml(order.id, cart, total, paying, disc);
-      setLastOrder({ id: order.id, html });
+      const receipt = receiptData(order.id, cart, total, paying, disc);
+      setLastOrder({ id: order.id, html, receipt });
       toast({ title: `تم البيع SO-${order.id}`, description: `الإجمالي ${formatMoney(total)}` });
       setCart([]);
       setDiscount("");
@@ -167,7 +192,12 @@ export default function POS() {
       setMode("full");
       setCustomer("");
       setAccount("");
-      openPrintWindow(html);
+      // with a roll printer set to auto, the receipt goes straight to it instead of the paper-size print window
+      if (loadPrinterSettings().auto && (await thermal.print(receipt))) {
+        /* printed */
+      } else {
+        openPrintWindow(html);
+      }
       searchRef.current?.focus();
     } catch (error) {
       // a sale that could not be finalized (not enough stock...) must not stay behind as a draft
@@ -201,6 +231,9 @@ export default function POS() {
           <ShoppingBasket className="w-7 h-7 text-primary" /> نقطة البيع
         </h1>
         <p className="text-muted-foreground mt-1">بيع سريع: اختر المنتجات، ثم أتمم البيع واطبع الإيصال.</p>
+      </div>
+      <div className="flex justify-end -mt-2">
+        <ThermalPrinterDialog />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-4 items-start">
@@ -390,9 +423,14 @@ export default function POS() {
             {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : "إتمام البيع وطباعة الإيصال"}
           </Button>
           {lastOrder && (
-            <Button variant="ghost" size="sm" className="w-full gap-2" onClick={() => openPrintWindow(lastOrder.html)}>
-              <Printer className="w-4 h-4" /> إعادة طباعة آخر إيصال (SO-{lastOrder.id})
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="ghost" size="sm" className="gap-2" onClick={() => openPrintWindow(lastOrder.html)}>
+                <Printer className="w-4 h-4" /> طباعة عادية
+              </Button>
+              <Button variant="ghost" size="sm" className="gap-2" disabled={thermal.busy} onClick={() => thermal.print(lastOrder.receipt)}>
+                <Receipt className="w-4 h-4" /> طابعة الرول (SO-{lastOrder.id})
+              </Button>
+            </div>
           )}
         </section>
       </div>

@@ -3,6 +3,7 @@ import {
   Plus,
   Search,
   FileText,
+  Receipt,
   Trash2,
   CheckCircle,
   Eye,
@@ -70,6 +71,8 @@ import { PaymentDialog } from "@/components/PaymentDialog";
 import { useCompany } from "@/hooks/useCompany";
 import { companyHeaderHtml, escapeHtml, printBaseCss, printFooterHtml, printThemeCss } from "@/lib/print";
 import { confirmMoneyAction } from "@/lib/confirmMoneyAction";
+import { receiptCompany, useThermalPrint } from "@/components/ThermalPrinter";
+import type { ReceiptData } from "@/lib/thermal";
 
 export default function SalesOrders() {
   const { data: orders, isLoading } = useSalesOrders();
@@ -124,6 +127,7 @@ export default function SalesOrders() {
   const { toast } = useToast();
   const { isAdmin, isRep } = useAuth();
   const { data: company } = useCompany();
+  const thermal = useThermalPrint();
   const { features, branches, branchId } = useFeatures();
   const { data: accounts = [] } = useAccounts(features.accounts);
   const { data: cars = [] } = useCars(features.cars && !isRep);
@@ -479,6 +483,41 @@ export default function SalesOrders() {
       printWindow.document.write(generatePrintHTML(order));
       printWindow.document.close();
     }
+  };
+
+  /** The same invoice as a roll-paper receipt for a portable Bluetooth printer. */
+  const orderReceipt = (order: SalesOrder): ReceiptData => {
+    const paid = Number(order.total_paid ?? 0);
+    const remaining = Number(order.remaining ?? 0);
+    return {
+      title: "فاتورة مبيعات",
+      number: `SO-${order.id}`,
+      date: formatDate(order.finalized_at || order.date),
+      company: receiptCompany(company),
+      customer: order.client_name,
+      lines: [
+        ...order.items.map((item) => ({
+          name: item.product_name,
+          qty: lineQty(item),
+          price: formatCurrency(linePrice(item, item.unit_price)),
+          total: formatCurrency(item.total_price),
+        })),
+        ...order.freelance_jobs.map((job) => ({
+          name: `${getJobTypeArabic(job.job_type)} - ${job.contractor_name}`,
+          qty: "1",
+          price: formatCurrency(job.charge_to_client),
+          total: formatCurrency(job.charge_to_client),
+        })),
+      ],
+      totals: [
+        ...(Number(order.discount) > 0 ? [{ label: "خصم", value: formatCurrency(order.discount) }] : []),
+        { label: "الإجمالي", value: formatCurrency(order.grand_total), bold: true },
+        ...(Number(order.returned_total) > 0 ? [{ label: "الصافي بعد المرتجع", value: formatCurrency(order.net_total ?? 0) }] : []),
+        { label: "المدفوع", value: formatCurrency(paid) },
+        ...(remaining > 0.005 ? [{ label: "المتبقي", value: formatCurrency(remaining), bold: true }] : []),
+      ],
+      footer: company?.print_footer,
+    };
   };
 
   const generatePrintHTML = (order: SalesOrder) => {
@@ -1279,6 +1318,16 @@ export default function SalesOrders() {
                   >
                     <FileText className="w-4 h-4" />
                   </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-muted-foreground hover:text-primary"
+                    title="طباعة إيصال حراري"
+                    disabled={thermal.busy}
+                    onClick={() => thermal.print(orderReceipt(order))}
+                  >
+                    <Receipt className="w-4 h-4" />
+                  </Button>
                   {/* Delete Button */}
                   {isAdmin && !order.is_finalized && (
                     <Button
@@ -1530,6 +1579,10 @@ export default function SalesOrders() {
               >
                 <FileText className="w-4 h-4 mr-2" />
                 تصدير فاتورة PDF
+              </Button>
+              <Button variant="outline" className="w-full gap-2" disabled={thermal.busy} onClick={() => thermal.print(orderReceipt(viewedOrder))}>
+                <Receipt className="w-4 h-4" />
+                طباعة إيصال على طابعة حرارية
               </Button>
             </div>
           )}
