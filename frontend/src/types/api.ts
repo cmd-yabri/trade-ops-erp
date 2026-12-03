@@ -205,6 +205,9 @@ export interface SalesOrder {
   branch_name?: string;
   car?: number | null;
   car_name?: string;
+  /** the sales rep the sale belongs to ("" = sold at the shop) */
+  rep?: string | number | null;
+  rep_name?: string;
   client_name: string;
   client_phone?: string;
   client_address?: string;

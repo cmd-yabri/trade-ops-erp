@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Each browser tab keeps its own login: two tabs can be signed in as two users, and refreshing no longer switches a tab to the other account. A new tab starts with the most recent login.
+- Sales show their rep: «المندوب» on the sales list, in the sale's details and on the printed invoice.
+- Cars show the rep who sells from them; a car's details list his clients and (owner only) this month's sales, collected, open debt, invoices and progress to target.
 - Pack (carton) lines are priced per pack: 50 cartons at 8.00 = 400.00, not 399.96 (unit price × pieces). Same rule in sales, offers, purchases, returns, the POS, the car report and the journal. Older saved pack lines may change by a few cents when recalculated.
 - A closed fiscal year now also locks cash box entries, transfers and exchanges, account payments and entries (and their deletion), and partner withdrawals dated inside it.
 

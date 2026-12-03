@@ -145,6 +145,14 @@ export default function Cars() {
               </div>
               <div className="text-sm text-muted-foreground space-y-1">
                 <p className="flex items-center gap-2"><User className="w-4 h-4" /> {car.driver_name || "—"}</p>
+                <p className="flex items-center gap-2 flex-wrap">
+                  <span>المندوب:</span>
+                  {car.reps && car.reps.length > 0
+                    ? car.reps.map((r) => (
+                        <Badge key={r.id} variant={r.is_active ? "secondary" : "outline"}>{r.name}{r.is_active ? "" : " (موقوف)"}</Badge>
+                      ))
+                    : <span>لا يوجد (يُحدَّد من صفحة «المندوبون»)</span>}
+                </p>
                 <p className="flex items-center gap-2"><Phone className="w-4 h-4" /> <span dir="ltr">{car.phone || "—"}</span></p>
               </div>
               <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
@@ -248,6 +256,51 @@ export default function Cars() {
                   <p className="text-xs text-muted-foreground">إجمالي المبيعات</p>
                   <p className="font-bold text-primary">{formatMoney(detail.sales_total)}</p>
                 </div>
+              </div>
+
+              <div>
+                <h4 className="font-semibold mb-2">المندوب المسؤول</h4>
+                {!detail.rep_details || detail.rep_details.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">لا يوجد مندوب على هذه السيارة. خصّص سيارة للمندوب من صفحة «المندوبون».</p>
+                ) : (
+                  <div className="space-y-3">
+                    {detail.rep_details.map((r) => (
+                      <div key={r.id} className="border border-border rounded-lg p-3 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-semibold">{r.name} {!r.is_active && <Badge variant="outline">موقوف</Badge>}</p>
+                          {r.phone && <span className="text-sm text-muted-foreground" dir="ltr">{r.phone}</span>}
+                        </div>
+                        {r.month && (
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
+                            <div className="bg-muted rounded-md p-2">
+                              <p className="text-xs text-muted-foreground">مبيعات هذا الشهر</p>
+                              <p className="font-bold">{formatMoney(r.month.sales)}</p>
+                              {r.progress != null && (
+                                <p className="text-xs text-muted-foreground">{Math.round(r.progress * 100)}% من الهدف {formatMoney(r.monthly_target)}</p>
+                              )}
+                            </div>
+                            <div className="bg-muted rounded-md p-2">
+                              <p className="text-xs text-muted-foreground">المقبوض هذا الشهر</p>
+                              <p className="font-bold">{formatMoney(r.month.collected)}</p>
+                            </div>
+                            <div className="bg-muted rounded-md p-2">
+                              <p className="text-xs text-muted-foreground">ديون على مبيعاته</p>
+                              <p className="font-bold text-destructive">{formatMoney(r.month.debt)}</p>
+                            </div>
+                            <div className="bg-muted rounded-md p-2">
+                              <p className="text-xs text-muted-foreground">فواتير هذا الشهر</p>
+                              <p className="font-bold">{r.month.orders}{r.month.open_orders ? ` (+${r.month.open_orders} مسودة)` : ""}</p>
+                            </div>
+                          </div>
+                        )}
+                        <div className="text-sm">
+                          <span className="text-muted-foreground">عملاؤه ({r.clients.length}): </span>
+                          {r.clients.length === 0 ? "لا يوجد عملاء مخصصون له." : r.clients.map((c) => c.name).join("، ")}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div>

@@ -206,3 +206,36 @@ class RepFollowUpTests(RepBase):
         data = self.client.get("/api/reps/", {"start": "2000-01-01", "end": "2000-01-31"}).data
         self.assertEqual(D(data["reps"][0]["period"]["sales"]), D("0"))
         self.assertEqual(self.client.get("/api/reps/", {"start": "2000-02-01", "end": "2000-01-01"}).status_code, 400)
+
+
+class RepShownOnSalesAndCarsTests(RepBase):
+    def test_a_sale_shows_its_rep(self):
+        oid = self.rep_sale(self.c1)
+        self.assertEqual(self.client.get(f"/api/orders/sales/{oid}/").data["rep_name"], "rep1")
+        shop = self.client.post("/api/orders/sales/", {"client_name": "x", "items": [
+            {"product": self.cable.id, "quantity": 1, "unit_price": "5"}]}, format="json")
+        self.assertEqual(shop.data["rep_name"], "")
+
+    def test_cars_show_their_rep_and_what_he_is_responsible_for(self):
+        from accounts.models import Account
+
+        Account.objects.create(name="زبون rep1", rep_id=self.rep1["id"], is_customer=True)
+        self.rep_sale(self.c1, qty=2, price="100")  # unpaid: 200 open on his sales
+        cars = {c["id"]: c for c in self.client.get("/api/locations/cars/").data}
+        self.assertEqual([r["name"] for r in cars[self.car1]["reps"]], ["rep1"])
+        self.assertEqual([r["name"] for r in cars[self.car2]["reps"]], ["rep2"])
+        detail = self.client.get(f"/api/locations/cars/{self.car1}/").data
+        [rep] = detail["rep_details"]
+        self.assertEqual([c["name"] for c in rep["clients"]], ["زبون rep1"])
+        self.assertEqual(D(str(rep["month"]["sales"])), D("200"))
+        self.assertEqual(D(str(rep["month"]["debt"])), D("200"))
+
+    def test_staff_see_the_rep_but_not_his_figures(self):
+        from user.models import User
+
+        User.objects.create_user(username="st", password="Staff-Pass-123", role="USER")
+        c = APIClient()
+        c.credentials(HTTP_AUTHORIZATION="Bearer " + c.post("/api/auth/token/", {"username": "st", "password": "Staff-Pass-123"}, format="json").data["access"])
+        [rep] = c.get(f"/api/locations/cars/{self.car1}/").data["rep_details"]
+        self.assertEqual(rep["name"], "rep1")
+        self.assertNotIn("month", rep)

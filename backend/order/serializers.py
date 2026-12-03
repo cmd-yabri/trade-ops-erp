@@ -103,6 +103,7 @@ class SalesOrderSerializer(serializers.ModelSerializer):
     branch_name = serializers.CharField(source="branch.name", read_only=True, default="")
     car_name = serializers.CharField(source="car.name", read_only=True, default="")
     account_name = serializers.CharField(source="account.name", read_only=True, default="")
+    rep_name = serializers.SerializerMethodField()  # the sales rep the sale belongs to ("" = sold at the shop)
     from_offer = serializers.SerializerMethodField()
     # Admin eyes only: removed from the output for staff in to_representation.
     cost_total = MoneyField()
@@ -111,6 +112,10 @@ class SalesOrderSerializer(serializers.ModelSerializer):
     ADMIN_ONLY = ("cost_total", "profit")
     # What a finalized order may only change through an admin edit (stock / books follow).
     BOOKED_FIELDS = ("items", "freelance_jobs", "discount", "branch", "car", "sale_date", "account")
+
+    def get_rep_name(self, order):
+        rep = order.rep
+        return (f"{rep.first_name} {rep.last_name}".strip() or rep.username) if rep else ""
 
     def get_from_offer(self, order):
         """Number of the price offer this order was created from (None for ordinary orders)."""
@@ -133,9 +138,9 @@ class SalesOrderSerializer(serializers.ModelSerializer):
             "is_finalized", "finalized_at", "items", "freelance_jobs", "payments",
             "product_total", "service_total", "subtotal", "discount", "grand_total",
             "total_paid", "remaining", "payment_status", "cost_total", "profit", "from_offer",
-            "returns", "returned_total", "net_total",
+            "returns", "returned_total", "net_total", "rep", "rep_name",
         ]
-        read_only_fields = ["is_finalized", "finalized_at", "date"]
+        read_only_fields = ["is_finalized", "finalized_at", "date", "rep"]
 
     # Write the sale's day (YYYY-MM-DD); it is shown back as `date`.
     sale_date = serializers.DateField(write_only=True, required=False)

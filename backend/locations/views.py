@@ -31,9 +31,17 @@ class BranchSerializer(serializers.ModelSerializer):
 
 
 class CarSerializer(serializers.ModelSerializer):
+    # The sales reps who sell from this car (set on the reps page).
+    reps = serializers.SerializerMethodField()
+
     class Meta:
         model = Car
-        fields = ["id", "name", "plate", "driver_name", "phone", "notes", "is_active"]
+        fields = ["id", "name", "plate", "driver_name", "phone", "notes", "is_active", "reps"]
+
+    def get_reps(self, car):
+        return [{"id": str(p.user_id), "name": f"{p.user.first_name} {p.user.last_name}".strip() or p.user.username,
+                 "is_active": p.user.is_active}
+                for p in car.reps.all()]
 
     def validate_name(self, value):
         value = value.strip()
@@ -100,7 +108,7 @@ def branch_detail(request, pk):
 def car_list(request):
     require_feature("cars")
     if request.method == "GET":
-        return Response(CarSerializer(Car.objects.order_by("name"), many=True).data)
+        return Response(CarSerializer(Car.objects.prefetch_related("reps__user").order_by("name"), many=True).data)
     serializer = CarSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     serializer.save()
@@ -164,7 +172,28 @@ def car_detail(request, pk):
         "expenses_total": expenses.aggregate(total=Sum("amount"))["total"] or ZERO,
         "sales_count": len(order_ids),
         "sales_total": revenue,
+        "rep_details": _car_reps(car, owner=is_admin(request.user)),
     })
+
+
+def _car_reps(car, *, owner: bool) -> list[dict]:
+    """What each rep on this car is responsible for: his month, the debt still open on his sales, his clients."""
+    from datetime import date  # noqa: PLC0415
+
+    from accounts.models import Account  # noqa: PLC0415
+    from reps.views import _profile_json, _progress, stats  # noqa: PLC0415
+
+    today = date.today()
+    out = []
+    for profile in car.reps.select_related("user").order_by("user__first_name", "user__username"):
+        user = profile.user
+        clients = list(Account.objects.filter(rep=user, is_active=True).order_by("name").values("id", "name", "phone"))
+        row = {**_profile_json(user), "clients": clients}
+        if owner:  # his figures are followed by the owner (same as the reps page)
+            month = stats(user, today.replace(day=1), today, with_profit=True)
+            row.update(month=month, progress=_progress(profile.monthly_target, month["sales"]))
+        out.append(row)
+    return out
 
 
 @api_view(["GET", "POST"])

@@ -38,7 +38,7 @@ def _rep_data(request):
 
 
 def _orders(request=None):
-    return scope_orders(SalesOrder.objects, request).prefetch_related("items__product", "items__branch", "items__car", "items__returned",
+    return scope_orders(SalesOrder.objects, request).select_related("rep").prefetch_related("items__product", "items__branch", "items__car", "items__returned",
                                                "freelance_jobs", "payments", "returns__lines__order_item__product")
 
 

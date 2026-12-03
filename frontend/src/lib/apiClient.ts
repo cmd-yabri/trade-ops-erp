@@ -17,24 +17,54 @@ export interface StoredUser {
   role: "ADMIN" | "USER" | "REP";
 }
 
+// Each browser tab keeps its OWN login (sessionStorage), so two tabs can be signed in as two different users
+// and a reload keeps each one. localStorage only remembers the latest login, to start a newly opened tab with it.
+const tabStore = (): Storage | null => {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+};
+const sharedStore = (): Storage | null => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
+
 const storage = {
   get: (key: string): string | null => {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
+    const tab = tabStore();
+    if (!tab) return sharedStore()?.getItem(key) ?? null;
+    if (tab.getItem(TOKEN_KEY) === null) {
+      // a new tab: start with the most recent login (token and user together, never mixed)
+      const shared = sharedStore();
+      const token = shared?.getItem(TOKEN_KEY);
+      if (token) {
+        tab.setItem(TOKEN_KEY, token);
+        const user = shared?.getItem(USER_KEY);
+        if (user) tab.setItem(USER_KEY, user);
+      }
     }
+    return tab.getItem(key);
   },
   set: (key: string, value: string) => {
     try {
-      localStorage.setItem(key, value);
+      tabStore()?.setItem(key, value);
+      sharedStore()?.setItem(key, value);
     } catch {
       /* storage unavailable: the user simply has to log in again */
     }
   },
   remove: (key: string) => {
     try {
-      localStorage.removeItem(key);
+      const tab = tabStore();
+      const shared = sharedStore();
+      // logging out here must not sign out another tab that logged in as someone else
+      if (shared && (!tab || shared.getItem(TOKEN_KEY) === tab.getItem(TOKEN_KEY))) shared.removeItem(key);
+      tab?.removeItem(key);
     } catch {
       /* ignore */
     }

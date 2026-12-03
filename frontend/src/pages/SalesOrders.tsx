@@ -643,6 +643,7 @@ export default function SalesOrders() {
           <div class="info-section">
             <div><strong>العميل:</strong> ${escapeHtml(order.client_name)}</div>
             <div><strong>الجوال:</strong> ${escapeHtml(order.client_phone) || "N/A"}</div>
+            ${order.rep_name ? `<div><strong>المندوب:</strong> ${escapeHtml(order.rep_name)}</div>` : ""}
             <div style="grid-column: 1 / -1;"><strong>العنوان:</strong> ${escapeHtml(order.client_address) || "N/A"}</div>
           </div>
           <table>
@@ -1193,6 +1194,7 @@ export default function SalesOrders() {
               </div>
               <p className="text-sm text-muted-foreground mb-4">
                 {formatDate(order.finalized_at || order.date)} · {order.client_phone || "لا يوجد هاتف"}
+                {order.rep_name ? <> · المندوب: <span className="text-foreground">{order.rep_name}</span></> : null}
               </p>
               <div className="space-y-2 mb-4">
                 <div className="flex justify-between text-sm">
@@ -1373,8 +1375,9 @@ export default function SalesOrders() {
                     {viewedOrder.client_phone || "N/A"}
                   </p>
                 </div>
-                {(viewedOrder.account_name || viewedOrder.branch_name || viewedOrder.car_name) && (
+                {(viewedOrder.account_name || viewedOrder.branch_name || viewedOrder.car_name || viewedOrder.rep_name) && (
                   <div className="col-span-2 flex flex-wrap gap-2 text-sm">
+                    {viewedOrder.rep_name && <Badge>المندوب: {viewedOrder.rep_name}</Badge>}
                     {viewedOrder.account_name && <Badge variant="secondary">حساب: {viewedOrder.account_name}</Badge>}
                     {features.branches && viewedOrder.branch_name && <Badge variant="outline">فرع: {viewedOrder.branch_name}</Badge>}
                     {viewedOrder.car_name && <Badge variant="outline">سيارة: {viewedOrder.car_name}</Badge>}

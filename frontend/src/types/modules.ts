@@ -40,6 +40,21 @@ export interface Car {
   phone: string;
   notes: string;
   is_active: boolean;
+  /** the sales reps who sell from this car */
+  reps?: { id: string; name: string; is_active: boolean }[];
+}
+
+export interface CarRepDetail {
+  id: string;
+  name: string;
+  username: string;
+  phone: string;
+  is_active: boolean;
+  monthly_target: number | string;
+  clients: { id: number; name: string; phone: string }[];
+  /** owner only */
+  month?: { orders: number; sales: number; collected: number; debt: number; open_orders: number; clients: number; profit?: number; last_sale_at: string | null };
+  progress?: number | null;
 }
 
 export interface CarDetail extends Car {
@@ -50,6 +65,7 @@ export interface CarDetail extends Car {
   expenses_total: number;
   sales_count: number;
   sales_total: number;
+  rep_details?: CarRepDetail[];
 }
 
 export interface StockTransferInput {
