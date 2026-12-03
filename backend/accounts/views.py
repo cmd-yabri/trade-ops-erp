@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from rest_framework import serializers, status
@@ -146,6 +147,11 @@ def account_payment(request, pk):
 def account_payment_delete(request, pk, payment_id):
     require_feature("accounts")
     require_admin(request)
+    from partners.services import assert_period_open  # noqa: PLC0415
+
+    payment = AccountPayment.objects.filter(pk=payment_id, account_id=pk).first()
+    if payment is not None:
+        assert_period_open(payment.date, "تاريخ الدفعة")
     deleted, _ = AccountPayment.objects.filter(pk=payment_id, account_id=pk).delete()  # cascades to its order payments
     return Response(status=status.HTTP_204_NO_CONTENT if deleted else status.HTTP_404_NOT_FOUND)
 
@@ -157,8 +163,11 @@ def account_entry(request, pk):
     account = _get(pk, request)
     if account is None:
         return Response(NOT_FOUND, status=status.HTTP_404_NOT_FOUND)
+    from partners.services import assert_period_open  # noqa: PLC0415
+
     serializer = EntrySerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
+    assert_period_open(serializer.validated_data.get("date") or date.today(), "تاريخ القيد")
     serializer.save(account=account)
     return Response(_detail(account), status=status.HTTP_201_CREATED)
 
@@ -167,5 +176,10 @@ def account_entry(request, pk):
 def account_entry_delete(request, pk, entry_id):
     require_feature("accounts")
     require_admin(request)
+    from partners.services import assert_period_open  # noqa: PLC0415
+
+    entry = AccountEntry.objects.filter(pk=entry_id, account_id=pk).first()
+    if entry is not None:
+        assert_period_open(entry.date, "تاريخ القيد")
     deleted, _ = AccountEntry.objects.filter(pk=entry_id, account_id=pk).delete()
     return Response(status=status.HTTP_204_NO_CONTENT if deleted else status.HTTP_404_NOT_FOUND)

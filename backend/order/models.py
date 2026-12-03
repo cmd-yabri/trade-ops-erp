@@ -4,6 +4,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.core.validators import MinValueValidator
 from django.db import models
 
+from inventory.amounts import line_amount
 from inventory.models import Product
 
 ZERO = Decimal("0")
@@ -163,7 +164,7 @@ class OrderItem(models.Model):
 
     @property
     def total_price(self):
-        return (self.quantity * self.unit_price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        return line_amount(self.quantity, self.unit_price, self.pack_factor)
 
 
 class FreelanceJob(models.Model):
@@ -241,7 +242,7 @@ class SalesReturnLine(models.Model):
 
     @property
     def value(self):
-        return (self.quantity * self.unit_value).quantize(CENT, rounding=ROUND_HALF_UP)
+        return line_amount(self.quantity, self.unit_value, self.order_item.pack_factor)
 
     @property
     def cost(self):

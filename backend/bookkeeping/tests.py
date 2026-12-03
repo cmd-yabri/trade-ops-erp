@@ -259,3 +259,43 @@ class SetupIdempotencyTests(BooksBase):
         GLAccount.objects.filter(system_key="cogs").delete()  # a missing system account comes back
         ensure_default_chart()
         self.assertEqual(GLAccount.objects.count(), total)
+
+
+class ClosedYearMoneyTests(BooksBase):
+    """Every money write dated inside a closed fiscal year is refused, not only sales and expenses."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.put("/api/system/features/", {"partners": True}, format="json")
+        self.day = str(date(TODAY.year - 1, 5, 5))
+        first = self.client.get("/api/bookkeeping/years/").data["years"][0]
+        self.client.put(f"/api/bookkeeping/years/{first['id']}/", {"start": f"{TODAY.year - 1}-01-01", "end": f"{TODAY.year - 1}-12-31"}, format="json")
+        self.client.post("/api/cashbox/entries/", {"currency": "USD", "kind": "DEPOSIT", "amount": "500", "date": self.day}, format="json")
+        from accounts.models import Account
+        self.shop = Account.objects.create(name="محل", is_customer=True)
+        res = self.client.post(f"/api/accounts/{self.shop.id}/payments/", {"direction": "IN", "amount": "5", "currency": "USD", "date": self.day}, format="json")
+        self.assertEqual(res.status_code, 201, res.content)
+        self.client.post(f"/api/accounts/{self.shop.id}/entries/", {"kind": "DEBIT", "amount": "7", "date": self.day}, format="json")
+        res = self.client.post(f"/api/bookkeeping/years/{first['id']}/close/")
+        self.assertEqual(res.status_code, 200, res.content)
+
+    def test_cash_box_writes_into_a_closed_year_are_refused(self):
+        for path, body in (("/api/cashbox/entries/", {"currency": "USD", "kind": "WITHDRAWAL", "amount": "1", "date": self.day}),
+                           ("/api/cashbox/exchanges/", {"from_currency": "USD", "from_amount": "1", "rate": "13000", "date": self.day}),
+                           (f"/api/accounts/{self.shop.id}/payments/", {"direction": "IN", "amount": "1", "currency": "USD", "date": self.day}),
+                           (f"/api/accounts/{self.shop.id}/entries/", {"kind": "DEBIT", "amount": "1", "date": self.day})):
+            self.assertEqual(self.client.post(path, body, format="json").status_code, 400, path)
+        self.assertEqual(self.client.post("/api/cashbox/entries/", {"currency": "USD", "kind": "WITHDRAWAL", "amount": "1"}, format="json").status_code, 201)
+
+    def test_deleting_closed_year_account_lines_is_refused(self):
+        from accounts.models import AccountEntry, AccountPayment
+        pay, entry = AccountPayment.objects.get(account=self.shop), AccountEntry.objects.get(account=self.shop)
+        self.assertEqual(self.client.delete(f"/api/accounts/{self.shop.id}/payments/{pay.id}/").status_code, 400)
+        self.assertEqual(self.client.delete(f"/api/accounts/{self.shop.id}/entries/{entry.id}/").status_code, 400)
+
+    def test_partner_withdrawal_into_a_closed_year_is_refused(self):
+        from partners.models import Partner
+        partner = Partner.objects.create(name="فراس", share_percent=100)
+        res = self.client.post("/api/partners/withdrawals/", {"partner": partner.id, "amount": "1", "date": self.day}, format="json")
+        self.assertEqual(res.status_code, 400, res.content)
+

@@ -24,7 +24,7 @@ import {
   printFooterHtml,
   printThemeCss,
 } from "@/lib/print";
-import { factorOf, formatPacks, lineQty, linePrice, packQty, round, shownPrice, typePackPrice } from "@/lib/packs";
+import { factorOf, formatPacks, lineAmount, lineQty, linePrice, packQty, round, shownPrice, typePackPrice } from "@/lib/packs";
 import { cn, formatDate, formatMoney, round2 } from "@/lib/utils";
 import type { Product } from "@/types/api";
 
@@ -39,7 +39,7 @@ interface CartLine {
 
 type PayMode = "full" | "part" | "credit";
 
-const lineTotal = (l: CartLine) => round2(l.quantity * (parseFloat(l.unit_price) || 0));
+const lineTotal = (l: CartLine) => lineAmount(l.quantity, l.unit_price, l.pack_factor);
 
 export default function POS() {
   const { toast } = useToast();

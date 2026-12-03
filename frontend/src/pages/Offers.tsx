@@ -23,7 +23,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { SimpleSelect } from "@/components/SimpleSelect";
 import { rowEnter } from "@/lib/rowEnter";
 import { PackUnitSelect } from "@/components/PackUnitSelect";
-import { factorOf, formatPacks, lineQty, linePrice, loadPack, packQty, round, shownPrice, typePackPrice } from "@/lib/packs";
+import { factorOf, formatPacks, lineAmount, lineQty, linePrice, loadPack, packQty, round, shownPrice, typePackPrice } from "@/lib/packs";
 import { ProductPicker } from "@/components/ProductPicker";
 import { QuantityInput } from "@/components/QuantityInput";
 import { TablePagination } from "@/components/TablePagination";
@@ -131,7 +131,7 @@ export default function Offers() {
   );
 
   const selectedAccount = accounts.find((a) => String(a.id) === form.account);
-  const subtotal = form.items.reduce((s, i) => s + i.quantity * (parseFloat(i.unit_price) || 0), 0);
+  const subtotal = form.items.reduce((s, i) => s + lineAmount(i.quantity, i.unit_price, i.pack_factor), 0);
   const services = form.jobs.reduce((s, j) => s + (parseFloat(j.charge_to_client) || 0), 0);
   const total = subtotal + services - (parseFloat(form.discount) || 0);
 

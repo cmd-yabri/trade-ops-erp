@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Pack (carton) lines are priced per pack: 50 cartons at 8.00 = 400.00, not 399.96 (unit price × pieces). Same rule in sales, offers, purchases, returns, the POS, the car report and the journal. Older saved pack lines may change by a few cents when recalculated.
+- A closed fiscal year now also locks cash box entries, transfers and exchanges, account payments and entries (and their deletion), and partner withdrawals dated inside it.
+
 ## 1.0.2 (2026-11-14)
 
 - Partners, closing the month: all dates are open now. The close dialog has a start date and an end date with no limits (before, inside or after the period), and the preview updates as you change them. An end date before the start date is still refused. Closing through today or later warns first, because new entries on closed days are blocked.

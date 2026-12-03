@@ -6,6 +6,7 @@ from django.db import transaction
 
 from accounts.models import AccountPayment
 from accounts.services import apply_credit, direct_paid, release_credit
+from inventory.amounts import line_amount
 from inventory.stock import adjust_stock, check_quantity_for_product, fmt_qty
 from locations.models import StockMovement
 from partners.services import assert_period_open
@@ -69,8 +70,8 @@ def create_sales_return(order: SalesOrder, lines: list[dict], *, when: date | No
             place = {"branch_id": line["branch"], "car_id": None}
         prepared.append((item, qty, place))
 
-    value = sum(((qty * (item.unit_price * factor).quantize(UNIT, rounding=ROUND_HALF_UP)).quantize(
-        CENT, rounding=ROUND_HALF_UP) for item, qty, _ in prepared), ZERO)
+    value = sum((line_amount(qty, (item.unit_price * factor).quantize(UNIT, rounding=ROUND_HALF_UP), item.pack_factor)
+                 for item, qty, _ in prepared), ZERO)
     release_credit(order)  # account lump-sum parts go back to the account first
     excess = max(_excess_after(order, value), ZERO).quantize(CENT, rounding=ROUND_HALF_UP)
     if excess > ZERO and money_action not in ("refund", "credit"):

@@ -6,6 +6,7 @@ from django.db import transaction
 
 from accounts.models import AccountPayment
 from accounts.services import apply_credit, direct_paid, release_credit
+from inventory.amounts import line_amount
 from inventory.stock import adjust_stock, check_quantity_for_product, fmt_qty
 from locations.models import StockMovement
 from partners.services import assert_period_open
@@ -62,7 +63,7 @@ def create_purchase_return(po: PurchaseOrder, lines: list[dict], *, when: date |
             place = {"branch_id": line["branch"], "car_id": None}
         prepared.append((item, qty, place, (item.unit_cost * factor).quantize(UNIT, rounding=ROUND_HALF_UP)))
 
-    value = sum(((qty * unit).quantize(CENT, rounding=ROUND_HALF_UP) for _, qty, _, unit in prepared), ZERO)
+    value = sum((line_amount(qty, unit, item.pack_factor) for item, qty, _, unit in prepared), ZERO)
     release_credit(po)
     refunded = sum((r.refund_amount for r in po.returns.all()), ZERO)
     excess = max(direct_paid(po) - refunded - (po.due_total - value), ZERO).quantize(CENT, rounding=ROUND_HALF_UP)

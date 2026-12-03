@@ -87,3 +87,41 @@ class PackTests(Base):
         res = self.client.post(f"/api/offers/{offer.data['id']}/accept/")
         self.assertEqual(res.status_code, 201, res.content)
         self.assertEqual(res.data["sales_order"]["items"][0]["pack_name"], "كرتونة")
+
+
+class PackMoneyTests(Base):
+    """A line typed in packs is priced per pack: 50 cartons at 8.00 make 400.00, not 1200 x 0.3333 = 399.96."""
+
+    def setUp(self):
+        super().setUp()
+        res = self.client.post("/api/inventory/products/", {
+            "name": "كاسة", "unit_cost": "0.2", "selling_price": "0.35", "current_stock": 0, "reorder_threshold": 0,
+            "packs": [{"name": "كرتونة", "factor": "24", "price": "8"}]}, format="json")
+        self.p = res.data["id"]
+        po = self.client.post("/api/purchases/po/", {"supplier": "S", "items": [
+            {"product": self.p, "quantity": 3600, "unit_cost": "0.2778", "pack_name": "كرتونة", "pack_factor": "24"}]}, format="json")
+        self.po = po.data
+        self.client.post(f"/api/purchases/po/{po.data['id']}/receive/")
+
+    def test_sale_purchase_and_offer_lines_are_exact_in_packs(self):
+        self.assertEqual(D(self.po["total_cost"]), D("1000.50"))  # 150 cartons x 6.67
+        res = self.client.post("/api/orders/sales/", {"client_name": "x", "items": [
+            {"product": self.p, "quantity": 1200, "unit_price": "0.3333", "pack_name": "كرتونة", "pack_factor": "24"}]}, format="json")
+        self.assertEqual(D(res.data["grand_total"]), D("400"))
+        offer = self.client.post("/api/offers/", {"client_name": "x", "items": [
+            {"product": self.p, "quantity": 1200, "unit_price": "0.3333", "pack_name": "كرتونة", "pack_factor": "24"}]}, format="json")
+        self.assertEqual(D(offer.data["items"][0]["total_price"]), D("400"))
+
+    def test_returning_cartons_gives_back_the_carton_price(self):
+        oid = self.client.post("/api/orders/sales/", {"client_name": "x", "items": [
+            {"product": self.p, "quantity": 1200, "unit_price": "0.3333", "pack_name": "كرتونة", "pack_factor": "24"}]}, format="json").data["id"]
+        self.client.post(f"/api/orders/sales/{oid}/finalize/")
+        item = self.client.get(f"/api/orders/sales/{oid}/").data["items"][0]["id"]
+        self.client.post(f"/api/orders/sales/{oid}/returns/", {"lines": [{"item": item, "quantity": 240}]}, format="json")
+        order = self.client.get(f"/api/orders/sales/{oid}/").data
+        self.assertEqual((D(order["returned_total"]), D(order["net_total"])), (D("80"), D("320")))
+
+    def test_piece_lines_are_unchanged(self):
+        res = self.client.post("/api/orders/sales/", {"client_name": "x", "items": [
+            {"product": self.p, "quantity": 7, "unit_price": "0.35"}]}, format="json")
+        self.assertEqual(D(res.data["grand_total"]), D("2.45"))

@@ -5,6 +5,7 @@ from rest_framework import serializers, status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+from inventory.amounts import line_amount
 from inventory.stock import default_branch, transfer_many
 from invoice.models import Expense
 from order.models import OrderItem
@@ -144,7 +145,7 @@ def car_detail(request, pk):
         order = line.order
         factor = order.grand_total / order.subtotal if order.subtotal > ZERO else Decimal("1")
         kept = line.quantity - sum((r.quantity for r in line.returned.all()), ZERO)
-        revenue += kept * line.unit_price * factor
+        revenue += line_amount(kept, line.unit_price * factor, line.pack_factor)
         order_ids.add(order.pk)
     revenue = revenue.quantize(Decimal("0.01"))
     stock_value = sum((row["value"] for row in stock), ZERO)

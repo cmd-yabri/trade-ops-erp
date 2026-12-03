@@ -34,6 +34,17 @@ export const round = (n: number, digits: number) => {
 
 export const factorOf = (line: Pick<PackedLine, "pack_factor">) => Number(line.pack_factor) || 1;
 
+/**
+ * Money of a line, same rule as the server (backend/inventory/amounts.py): a line typed in packs is priced per
+ * pack at whole cents, so 50 cartons at 8.00 make 400.00 although the stored piece price is 0.3333.
+ */
+export const lineAmount = (quantity: number, price: number | string, packFactor?: number | string | null) => {
+  const factor = Number(packFactor) || 1;
+  const unit = Number(price) || 0;
+  if (factor > 1) return round((quantity / factor) * round(unit * factor, 2), 2);
+  return round(quantity * unit, 2);
+};
+
 /** Quantity as typed (in packs). */
 export const packQty = (line: PackedLine) => round(line.quantity / factorOf(line), 3);
 

@@ -200,6 +200,9 @@ def record_payment(account: Account, direction: str, amount: Decimal, *, currenc
                    exchange_rate=None, when: date | None = None, note: str = "", branch_id=None,
                    method="CASH") -> AccountPayment:
     """Lump-sum payment: spread over the oldest unpaid orders, the rest stays as credit on the account."""
+    from partners.services import assert_period_open  # noqa: PLC0415
+
+    assert_period_open(when or date.today(), "تاريخ الدفعة")
     ap = AccountPayment.objects.create(
         account=account, direction=direction, amount=amount, currency=currency, method=method,
         paid_amount=paid_amount,

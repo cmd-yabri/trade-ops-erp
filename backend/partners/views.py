@@ -183,6 +183,7 @@ def withdrawal_create(request):
     _guard(request)
     serializer = WithdrawalSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
+    services.assert_period_open(serializer.validated_data.get("date") or date.today(), "تاريخ السحب")
     serializer.save(branch=default_branch())
     return Response(serializer.data, status=status.HTTP_201_CREATED)
 
@@ -190,6 +191,9 @@ def withdrawal_create(request):
 @api_view(["DELETE"])
 def withdrawal_delete(request, pk):
     _guard(request)
+    withdrawal = PartnerWithdrawal.objects.filter(pk=pk).first()
+    if withdrawal is not None:
+        services.assert_period_open(withdrawal.date, "تاريخ السحب")
     deleted, _ = PartnerWithdrawal.objects.filter(pk=pk).delete()
     return Response(status=status.HTTP_204_NO_CONTENT if deleted else status.HTTP_404_NOT_FOUND)
 

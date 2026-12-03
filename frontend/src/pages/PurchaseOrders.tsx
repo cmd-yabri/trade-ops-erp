@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { rowEnter } from "@/lib/rowEnter";
 import { PackUnitSelect } from "@/components/PackUnitSelect";
-import { factorOf, formatPacks, lineQty, linePrice, loadPack, packQty, round, shownPrice, typePackPrice } from "@/lib/packs";
+import { factorOf, formatPacks, lineAmount, lineQty, linePrice, loadPack, packQty, round, shownPrice, typePackPrice } from "@/lib/packs";
 import { QuickAccountDialog } from "@/components/QuickAccountDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -203,7 +203,7 @@ export default function PurchaseOrders() {
       });
       return;
     }
-    const itemTotal = items.reduce((sum, item) => sum + item.quantity * parseFloat(String(item.unit_cost)), 0);
+    const itemTotal = items.reduce((sum, item) => sum + lineAmount(item.quantity, item.unit_cost, item.pack_factor), 0);
     const purchaseTotal = Math.max(0, itemTotal - (parseFloat(newOrder.discount) || 0)
       + (parseFloat(newOrder.transport_cost) || 0));
     if (!await confirmMoneyAction(
@@ -322,7 +322,7 @@ export default function PurchaseOrders() {
           linePrice(item, item.unit_cost),
         )}</td>
         <td style="padding: 8px; border-bottom: 1px solid #ddd; text-align: right;">${formatCurrency(
-          item.quantity * item.unit_cost,
+          lineAmount(item.quantity, item.unit_cost, item.pack_factor),
         )}</td>
       </tr>
     `,

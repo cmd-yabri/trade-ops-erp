@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
+from inventory.amounts import line_amount
+
 from .models import FiscalYear, GLAccount, JournalEntry
 
 ZERO = Decimal("0")
@@ -99,7 +101,7 @@ def auto_entries() -> tuple[list[Entry], list[str]]:
     for po in pos:
         items = list(po.items.all())
         total = sum((i.total_cost for i in items), ZERO)
-        got = sum((i.received_quantity * i.unit_cost for i in items), ZERO)
+        got = sum((line_amount(i.received_quantity, i.unit_cost, i.pack_factor) for i in items), ZERO)
         if total <= 0 or got <= 0:
             continue
         share = min(got / total, Decimal("1"))

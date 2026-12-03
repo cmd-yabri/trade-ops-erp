@@ -16,7 +16,7 @@ import {
 import { ReturnDialog } from "@/components/ReturnDialog";
 import { rowEnter } from "@/lib/rowEnter";
 import { PackUnitSelect } from "@/components/PackUnitSelect";
-import { factorOf, formatPacks, lineQty, linePrice, loadPack, packQty, round, shownPrice, typePackPrice } from "@/lib/packs";
+import { factorOf, formatPacks, lineAmount, lineQty, linePrice, loadPack, packQty, round, shownPrice, typePackPrice } from "@/lib/packs";
 import { QuickAccountDialog } from "@/components/QuickAccountDialog";
 import { EditLogDialog } from "@/components/EditLogDialog";
 import { useDeleteSalesReturn, useSalesReturn } from "@/hooks/useHistory";
@@ -297,7 +297,7 @@ export default function SalesOrders() {
 
   const calculateSubtotal = () => {
     return newOrder.items.reduce(
-      (sum, item) => sum + item.quantity * parseFloat(item.unit_price || "0"),
+      (sum, item) => sum + lineAmount(item.quantity, item.unit_price, item.pack_factor),
       0,
     );
   };

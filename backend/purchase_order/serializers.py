@@ -8,6 +8,7 @@ from rest_framework.exceptions import PermissionDenied
 from accounts.services import apply_credit, direct_paid, release_credit
 from audit.models import EditLog
 from audit.services import log_edit, purchase_snapshot
+from inventory.amounts import line_amount
 from inventory.stock import check_quantity_for_product, default_branch
 from inventory.packs import validate_pack
 from tradeops.currency import MultiCurrencyMixin
@@ -130,7 +131,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
             raise BusinessRuleError("يجب أن يحتوي أمر الشراء على منتج واحد على الأقل.")
         if items is not None or "discount" in attrs:
             total = (
-                sum((i["quantity"] * i["unit_cost"] for i in items), Decimal("0"))
+                sum((line_amount(i["quantity"], i["unit_cost"], i.get("pack_factor")) for i in items), Decimal("0"))
                 if items is not None else instance.total_cost
             )
             if attrs.get("discount", instance.discount if instance else Decimal("0")) > total:

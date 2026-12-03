@@ -9,6 +9,7 @@ from rest_framework.exceptions import PermissionDenied
 from accounts.services import apply_credit, direct_paid, release_credit
 from audit.models import EditLog
 from audit.services import log_edit, sales_snapshot
+from inventory.amounts import line_amount
 from inventory.stock import check_quantity_for_product, default_branch
 from inventory.packs import validate_pack
 from partners.services import assert_period_open
@@ -184,7 +185,7 @@ class SalesOrderSerializer(serializers.ModelSerializer):
             items_data = items if items is not None else ([] if instance is None else None)
             jobs_data = jobs if jobs is not None else ([] if instance is None else None)
             item_sum = (
-                sum((i["quantity"] * i["unit_price"] for i in items_data), Decimal("0"))
+                sum((line_amount(i["quantity"], i["unit_price"], i.get("pack_factor")) for i in items_data), Decimal("0"))
                 if items_data is not None else instance.product_total
             )
             job_sum = (

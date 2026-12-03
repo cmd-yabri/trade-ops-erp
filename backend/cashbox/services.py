@@ -169,6 +169,9 @@ def summary(branch: int | None = None) -> list[dict]:
 @transaction.atomic
 def add_entry(currency: str, kind: str, amount: Decimal, note: str = "", when: date | None = None,
               branch_id: int | None = None, method: str = "CASH") -> BoxEntry:
+    from partners.services import assert_period_open  # noqa: PLC0415
+
+    assert_period_open(when or date.today(), "تاريخ الحركة")
     check_method(method)
     if kind == BoxEntry.WITHDRAWAL and amount > balance(currency, method=method):
         raise BusinessRuleError("الرصيد في الصندوق لا يكفي لهذا السحب.")
@@ -180,6 +183,9 @@ def add_entry(currency: str, kind: str, amount: Decimal, note: str = "", when: d
 def transfer_between(currency: str, from_method: str, to_method: str, amount: Decimal, note: str = "",
                      when: date | None = None, branch_id: int | None = None) -> WalletTransfer:
     """Move money between the cash box and the ShamCash wallet (same currency, no accounting effect)."""
+    from partners.services import assert_period_open  # noqa: PLC0415
+
+    assert_period_open(when or date.today(), "تاريخ التحويل")
     check_method(from_method)
     check_method(to_method)
     if currency not in CURRENCIES:
@@ -418,6 +424,9 @@ def edit_movement(ref: str, currency: str, amount: Decimal, when: date, note: st
 def exchange(from_currency: str, from_amount: Decimal, rate: Decimal, note: str = "",
              when: date | None = None, branch_id: int | None = None, method: str = "CASH") -> Exchange:
     """Move money between the USD and SYP boxes of one method. rate = SYP per 1 USD; works in both directions."""
+    from partners.services import assert_period_open  # noqa: PLC0415
+
+    assert_period_open(when or date.today(), "تاريخ الصرف")
     check_method(method)
     if from_currency not in CURRENCIES:
         raise BusinessRuleError("عملة غير معروفة.")

@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.db import transaction
 from rest_framework import serializers
 
+from inventory.amounts import line_amount
 from inventory.stock import check_quantity_for_product, default_branch
 from inventory.packs import validate_pack
 from tradeops.errors import BusinessRuleError, is_admin, require_feature
@@ -88,7 +89,7 @@ class OfferSerializer(serializers.ModelSerializer):
         items, jobs = attrs.get("items"), attrs.get("jobs")
         if instance is None or items is not None or jobs is not None or "discount" in attrs:
             item_sum = (
-                sum((i["quantity"] * i["unit_price"] for i in items), Decimal("0"))
+                sum((line_amount(i["quantity"], i["unit_price"], i.get("pack_factor")) for i in items), Decimal("0"))
                 if items is not None else (Decimal("0") if instance is None else instance.product_total)
             )
             job_sum = (
