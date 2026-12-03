@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reps have an inventory page: «مخزون سيارتي» in the rep's menu lists what is loaded on his car (search, item count, value at selling price).
 - Each browser tab keeps its own login: two tabs can be signed in as two users, and refreshing no longer switches a tab to the other account. A new tab starts with the most recent login.
 - Sales show their rep: «المندوب» on the sales list, in the sale's details and on the printed invoice.
 - Cars show the rep who sells from them; a car's details list his clients and (owner only) this month's sales, collected, open debt, invoices and progress to target.

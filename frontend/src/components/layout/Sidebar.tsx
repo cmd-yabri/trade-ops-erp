@@ -58,6 +58,7 @@ const navItems: NavItem[] = [
 const repNav: NavItem[] = [
   { path: '/dashboard', label: 'لوحتي', icon: LayoutDashboard },
   { path: '/pos', label: 'نقطة البيع', icon: ShoppingBasket },
+  { path: '/my-stock', label: 'مخزون سيارتي', icon: Package },
   { path: '/sales-orders', label: 'مبيعاتي', icon: FileText },
   { path: '/accounts', label: 'عملائي', icon: BookUser, feature: 'accounts' },
   { path: '/settings', label: 'الإعدادات', icon: SettingsIcon },

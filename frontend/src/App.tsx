@@ -13,6 +13,7 @@ import POS from "@/pages/POS";
 import Accounting from "@/pages/Accounting";
 import Reps from "@/pages/Reps";
 import RepHome from "@/pages/RepHome";
+import RepStock from "@/pages/RepStock";
 import PurchaseOrders from "@/pages/PurchaseOrders";
 import SalesOrders from "@/pages/SalesOrders";
 import Financials from "@/pages/Financials";
@@ -57,6 +58,7 @@ const AppRoutes = () => {
     const repPages: [string, JSX.Element][] = [
       ["/dashboard", <RepHome />],
       ["/pos", <POS />],
+      ["/my-stock", <RepStock />],
       ["/sales-orders", <SalesOrders />],
       ["/accounts", <Accounts />],
       ["/settings", <Settings />],
