@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 (2026-12-03)
 
 - Reps have an inventory page: «مخزون سيارتي» in the rep's menu lists what is loaded on his car (search, item count, value at selling price).
 - Each browser tab keeps its own login: two tabs can be signed in as two users, and refreshing no longer switches a tab to the other account. A new tab starts with the most recent login.
