@@ -9,7 +9,7 @@ echo ============================================
 REM 1. Backend tests (any failure stops the release)
 set TRADEOPS_DATA_DIR=%~dp0build_data
 pushd backend
-..\.venv\Scripts\python.exe manage.py test tradeops || (popd & goto :fail)
+..\.venv\Scripts\python.exe manage.py test || (popd & goto :fail)
 popd
 
 REM 2. Frontend type check + lint
