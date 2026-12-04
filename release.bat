@@ -12,6 +12,9 @@ pushd backend
 ..\.venv\Scripts\python.exe manage.py test || (popd & goto :fail)
 popd
 
+REM 1b. End-to-end run through the real HTTP API (own server, throwaway database): owner, staff, reps, phones
+.venv\Scripts\python.exe tools\e2e\run_e2e.py || goto :fail
+
 REM 2. Frontend type check + lint
 pushd frontend
 call npx tsc --noEmit -p tsconfig.app.json || (popd & goto :fail)
